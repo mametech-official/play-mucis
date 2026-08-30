@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Music - Lisans Anahtarı Üretici</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #121212; color: #fff; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; background-color: #1e1e1e; padding: 30px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h1 { color: #bb86fc; text-align: center; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #aaa; }
+        input[type="text"] { width: 100%; padding: 10px; border: 1px solid #333; background-color: #2c2c2c; color: #fff; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background-color: #bb86fc; color: #000; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; font-size: 16px; margin-top: 10px; }
+        button:hover { background-color: #9d5cfa; }
+        .result-box { margin-top: 30px; background-color: #2c2c2c; padding: 15px; border-radius: 5px; display: none; }
+        .key-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #444; }
+        .key-row:last-child { border-bottom: none; }
+        .key-name { font-weight: bold; color: #03dac6; }
+        .key-value { font-family: monospace; background: #000; padding: 5px 10px; border-radius: 4px; letter-spacing: 1px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🔑 Lisans Üretici (Admin)</h1>
+    <p style="text-align: center; color: #ccc;">Müşterinin gönderdiği <strong>Cihaz ID</strong>'sini buraya yapıştırın ve sadece o cihaza özel çalışacak lisans anahtarlarını üretin.</p>
+    
+    <div class="form-group">
+        <label for="deviceId">Müşterinin Cihaz ID'si:</label>
+        <input type="text" id="deviceId" placeholder="Örn: 9a2f881b47c1">
+    </div>
+
+    <button onclick="generateKeys()">Anahtarları Üret</button>
+
+    <div class="result-box" id="resultBox">
+        <div class="key-row">
+            <span class="key-name">TEST (1 Dakikalık):</span>
+            <span class="key-value" id="keytest"></span>
+        </div>
+        <div class="key-row">
+            <span class="key-name">1 Aylık Lisans:</span>
+            <span class="key-value" id="key1m"></span>
+        </div>
+        <div class="key-row">
+            <span class="key-name">1 Yıllık Lisans:</span>
+            <span class="key-value" id="key1y"></span>
+        </div>
+        <div class="key-row">
+            <span class="key-name">Süresiz Lisans:</span>
+            <span class="key-value" id="keylt"></span>
+        </div>
+    </div>
+</div>
+
+<script>
+    // SHA-256 implementation
+    async function sha256(message) {
+        const msgBuffer = new TextEncoder().encode(message);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        return hashHex;
+    }
+
+    async function formatKey(androidId, typeCode) {
+        const secretSalt = "MODERN_MUSIC_2026_SECURE";
+        const input = androidId + secretSalt + typeCode;
+        const hash = await sha256(input);
+        
+        let key = hash.substring(0, 12).toUpperCase();
+        return key.substring(0, 4) + "-" + key.substring(4, 8) + "-" + key.substring(8, 12);
+    }
+
+    async function generateKeys() {
+        const deviceId = document.getElementById('deviceId').value.trim();
+        if (!deviceId) {
+            alert("Lütfen bir Cihaz ID girin!");
+            return;
+        }
+
+        const keyTEST = await formatKey(deviceId, "TEST");
+        const key1M = await formatKey(deviceId, "1M");
+        const key1Y = await formatKey(deviceId, "1Y");
+        const keyLT = await formatKey(deviceId, "LT");
+
+        document.getElementById('keytest').innerText = keyTEST;
+        document.getElementById('key1m').innerText = key1M;
+        document.getElementById('key1y').innerText = key1Y;
+        document.getElementById('keylt').innerText = keyLT;
+        
+        document.getElementById('resultBox').style.display = 'block';
+    }
+</script>
+
+</body>
+</html>
