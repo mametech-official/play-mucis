@@ -3,6 +3,8 @@ package com.example.modernmusic.ui.components
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -50,7 +52,12 @@ fun PlayingAmbience(isPlaying: Boolean, color: Color) {
         }
     }
 
-    Canvas(Modifier.fillMaxSize()) {
+    Canvas(Modifier.fillMaxSize().pointerInput(Unit) {
+        detectTapGestures(onPress = {
+            seekHold = true
+            try { tryAwaitRelease() } finally { seekHold = false }
+        })
+    }) {
         val w = size.width
         val h = size.height
         val t = time

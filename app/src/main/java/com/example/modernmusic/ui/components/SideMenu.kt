@@ -70,10 +70,20 @@ fun SideMenu(
             MenuItem(Icons.Default.BarChart, "İstatistikler", onStats)
             MenuItem(Icons.Default.ScreenRotation, "Hareket kontrolleri") { showMotionSettings = true }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = tc.border)
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Sallayarak şarkı geç", color = TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                Switch(checked = shakeEnabled, onCheckedChange = onShakeChange)
-            }
+            Text(
+                "İletişim: mametech.arge@gmail.com",
+                color = TextSecondary.copy(alpha = 0.6f), fontSize = 11.sp,
+                modifier = Modifier.clickable {
+                    try {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_SENDTO,
+                                android.net.Uri.parse("mailto:mametech.arge@gmail.com")
+                            )
+                        )
+                    } catch (_: android.content.ActivityNotFoundException) {}
+                }.padding(vertical = 8.dp)
+            )
         }
     }
 }

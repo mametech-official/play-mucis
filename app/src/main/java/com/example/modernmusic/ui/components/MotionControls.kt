@@ -12,17 +12,14 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -37,11 +34,14 @@ import kotlinx.coroutines.delay
 
 var showMotionSettings by mutableStateOf(false)
 
+/** Dinleme ekranında boş yere basılı tutuluyor mu. */
+var seekHold by mutableStateOf(false)
+
 private val options = listOf(
     "flip" to "Ters çevir, sustur",
     "pocket" to "Cepte ekran kilidi",
     "wave" to "El salla, geç (telefon masadayken)",
-    "tilt" to "Düğmeye basıp yatır, sar",
+    "tilt" to "Boş yere basılı tut, yatır, sar",
     "tap" to "Arkaya iki kez vur, favorile",
     "ear" to "Kulağa götür, gizli dinle",
     "walk" to "Yürüyünce sesi yükselt"
@@ -185,7 +185,7 @@ private class MotionListener(
 
 /** Hareket kontrolleri yalnızca uygulama ekrandayken çalışır. */
 @Composable
-fun MotionControls(viewModel: MusicViewModel) {
+fun MotionControls(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChange: (Boolean) -> Unit) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("motion", Context.MODE_PRIVATE) }
     val enabled = remember { mutableStateMapOf<String, Boolean>().apply { options.forEach { put(it.first, prefs.getBoolean(it.first, false)) } } }
@@ -216,27 +216,14 @@ fun MotionControls(viewModel: MusicViewModel) {
 
     Box(Modifier.fillMaxSize()) {
         if (enabled["tilt"] == true) {
-            var holding by remember { mutableStateOf(false) }
-            LaunchedEffect(holding) {
-                while (holding) {
+            LaunchedEffect(seekHold) {
+                if (seekHold) delay(500)
+                while (seekHold) {
                     val step = if (listener.tiltX < -3f) 2000L else if (listener.tiltX > 3f) -2000L else 0L
                     if (step != 0L) viewModel.seekTo((viewModel.currentPosition.value + step).coerceIn(0L, viewModel.duration.value))
                     delay(300)
                 }
             }
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(topEnd = 24.dp, bottomEnd = 24.dp))
-                    .pointerInput(Unit) {
-                        detectTapGestures(onPress = {
-                            holding = true
-                            tryAwaitRelease()
-                            holding = false
-                        })
-                    }
-                    .padding(horizontal = 12.dp, vertical = 20.dp)
-            ) { Text("⇆", color = Color.White) }
         }
         if (locked) {
             Box(Modifier.fillMaxSize().background(Color.Black).blockTouches())
@@ -250,6 +237,10 @@ fun MotionControls(viewModel: MusicViewModel) {
             title = { Text("Hareket kontrolleri") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Sallayarak şarkı geç", Modifier.weight(1f))
+                        Switch(checked = shakeEnabled, onCheckedChange = onShakeChange)
+                    }
                     options.forEach { (key, label) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(label, Modifier.weight(1f))

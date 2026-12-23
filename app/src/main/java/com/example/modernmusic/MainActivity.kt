@@ -251,7 +251,7 @@ fun AppContent(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChange: 
                 )
             }
 
-            MotionControls(viewModel)
+            MotionControls(viewModel, shakeEnabled, onShakeChange)
 
             if (showSleepTimer) {
                 SleepTimerSheet(
