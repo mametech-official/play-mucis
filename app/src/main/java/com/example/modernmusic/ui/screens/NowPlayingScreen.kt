@@ -32,6 +32,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.modernmusic.data.model.Song
 import com.example.modernmusic.theme.*
 import com.example.modernmusic.ui.components.DynamicBackground
+import com.example.modernmusic.ui.components.PlayingAmbience
 import androidx.compose.foundation.basicMarquee
 
 @Composable
@@ -86,6 +87,7 @@ fun NowPlayingScreen(
 
     DynamicBackground(bitmap = albumBitmap, modifier = modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.8f)).clickable(enabled = true) {}) {
         Box(modifier = Modifier.fillMaxSize()) {
+            PlayingAmbience(isPlaying = isPlaying, color = NeonOrange)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
