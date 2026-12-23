@@ -71,6 +71,8 @@ private class MotionListener(
 
     private fun on(key: String) = prefs.getBoolean(key, false)
 
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
     override fun onSensorChanged(event: SensorEvent) {
         val now = SystemClock.elapsedRealtime()
         if (event.sensor.type == Sensor.TYPE_PROXIMITY) {
