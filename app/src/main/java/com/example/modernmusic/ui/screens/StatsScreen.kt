@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +38,7 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
     val sortedStats = playCounts.entries.sortedByDescending { it.value }.take(5).mapNotNull { entry ->
         val song = songs.find { it.id == entry.key }
         if (song != null) {
-            ListenStat(song.title, song.artist, entry.value, (entry.value * 3)) // Approx 3 min per song
+            ListenStat(song.title, song.artist, entry.value, (entry.value * song.duration / 60000).toInt())
         } else null
     }
 
@@ -75,11 +76,11 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(tc.primary, tc.accent)))
+                    .background(Brush.linearGradient(listOf(Color(0xFF6B48FF), Color(0xFF2563EB))))
                     .padding(20.dp)
             ) {
                 Column {
-                    Text("🎵 Bu Ay", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Text("🎵 Toplam", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
                     Text("$totalMinutes Dakika", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
                     Text("müzik dinlediniz", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
@@ -139,24 +140,6 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
 
             Spacer(Modifier.height(8.dp))
 
-            // Wrapped card
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Brush.linearGradient(listOf(tc.accent, tc.secondary)))
-                    .padding(20.dp)
-            ) {
-                Column {
-                    Text("🌟 Yıllık Özet", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text("Dinleme geçmişinizi kaydetmeye devam edin,\naralık ayında 'Yıllık Özet' hazırlanacak!",
-                        color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 18.sp)
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
             // License Badge
             val context = androidx.compose.ui.platform.LocalContext.current
             val androidId = android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID) ?: "BİLİNMİYOR"
@@ -171,7 +154,9 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = tc.primary, modifier = Modifier.size(40.dp))
-                    Column {
+                    Column(
+                        Modifier.weight(1f).clickable { copyDeviceId(context, androidId) }
+                    ) {
                         Text("Premium Lisans", color = tc.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("Cihaz ID: $androidId", color = TextMuted, fontSize = 11.sp)
                         Spacer(Modifier.height(4.dp))
@@ -180,7 +165,7 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
                         val days = com.example.modernmusic.ui.screens.LicenseManager.daysRemaining(context)
                         val durationText = if (days == Long.MAX_VALUE) "Sınırsız / Ömür Boyu" else "$days gün kaldı"
                         
-                        Text("$licType ($durationText)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("$licType ($durationText)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }

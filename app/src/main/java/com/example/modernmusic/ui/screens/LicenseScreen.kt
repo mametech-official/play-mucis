@@ -1,5 +1,12 @@
 package com.example.modernmusic.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings
@@ -32,8 +39,6 @@ import java.util.concurrent.TimeUnit
 // ── License types ────────────────────────────────────────────────────────────
 enum class LicenseType(val label: String, val daysValid: Long) {
     TEST("Test (1 Dakika)", 0),
-    DEMO("Demo (30 Gün)", 30),
-    WEEKLY("Haftalık Lisans", 7),
     MONTHLY("Aylık Lisans", 30),
     YEARLY("Yıllık Lisans", 365),
     LIFETIME("Ömür Boyu Lisans", Long.MAX_VALUE / (24 * 60 * 60 * 1000))
@@ -162,6 +167,17 @@ object LicenseManager {
     }
 }
 
+fun copyDeviceId(context: Context, id: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Cihaz ID", id))
+    Toast.makeText(context, "Cihaz ID kopyalandı", Toast.LENGTH_SHORT).show()
+}
+
+private fun shareDeviceId(context: Context, id: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, id)
+    context.startActivity(Intent.createChooser(send, "Cihaz ID gönder"))
+}
+
 // ── License Screen UI ─────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -195,7 +211,10 @@ fun LicenseScreen(onActivated: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp),
+                .statusBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
@@ -231,13 +250,37 @@ fun LicenseScreen(onActivated: () -> Unit) {
             ) {
                 Text("📱 Cihaz ID (Lisans Almak İçin)", color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
                 Spacer(Modifier.height(6.dp))
-                Text(androidId, color = Color(0xFF6B48FF), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                SelectionContainer {
+                    Text(androidId, color = Color(0xFF9D85FF), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { copyDeviceId(context, androidId) }) {
+                        Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Kopyala")
+                    }
+                    OutlinedButton(onClick = { shareDeviceId(context, androidId) }) {
+                        Icon(Icons.Default.Share, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Gönder")
+                    }
+                }
             }
 
             // Key input
             TextField(
                 value = keyInput,
                 onValueChange = { keyInput = it.uppercase(); errorMsg = "" },
+                trailingIcon = {
+                    IconButton(onClick = {
+                        val clip = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clip.primaryClip?.getItemAt(0)?.text?.let {
+                            keyInput = it.toString().trim().uppercase()
+                            errorMsg = ""
+                        }
+                    }) { Icon(Icons.Default.ContentPaste, "Yapıştır", tint = Color.White) }
+                },
                 placeholder = { Text("Aktivasyon Kodunu Girin...", color = Color.White.copy(alpha = 0.4f)) },
                 leadingIcon = { Icon(Icons.Default.VpnKey, null, tint = Color(0xFF6B48FF)) },
                 modifier = Modifier
@@ -284,13 +327,6 @@ fun LicenseScreen(onActivated: () -> Unit) {
                 }
             }
 
-            // Hint
-            Text(
-                "Demo için: DEMO2024",
-                color = Color.White.copy(alpha = 0.35f),
-                fontSize = 12.sp,
-                textAlign = TextAlign.Center
-            )
         }
     }
 }

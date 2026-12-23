@@ -3,6 +3,7 @@ package com.example.modernmusic.theme
 import android.app.Activity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -16,9 +17,10 @@ fun ModernMusicTheme(content: @Composable () -> Unit) {
     val appTheme by ThemeManager.currentTheme.collectAsState()
     val tc = ThemeManager.getColors(appTheme)
 
-    val colorScheme = darkColorScheme(
+    val base = if (ThemeManager.isLight) lightColorScheme() else darkColorScheme()
+    val colorScheme = base.copy(
         primary            = tc.primary,
-        onPrimary          = TextPrimary,
+        onPrimary          = contentOn(tc.primary),
         primaryContainer   = tc.primary.copy(alpha = 0.25f),
         secondary          = tc.secondary,
         onSecondary        = tc.background,
@@ -37,8 +39,8 @@ fun ModernMusicTheme(content: @Composable () -> Unit) {
             val window = (view.context as Activity).window
             window.statusBarColor     = tc.background.toArgb()
             window.navigationBarColor = tc.background.toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars     = false
-            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = false
+            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars     = ThemeManager.isLight
+            WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = ThemeManager.isLight
         }
     }
 

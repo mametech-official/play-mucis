@@ -1,5 +1,8 @@
 package com.example.modernmusic.theme
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.ui.graphics.Color
@@ -48,6 +51,10 @@ data class ThemeColors(
 )
 
 object ThemeManager {
+    /** Compose durumu: açık temada yazı renkleri kendiliğinden güncellenir. */
+    var isLight by mutableStateOf(false)
+        private set
+
     private val _currentTheme = MutableStateFlow(AppTheme.PREMIUM_DARK)
     val currentTheme: StateFlow<AppTheme> = _currentTheme.asStateFlow()
 
@@ -56,6 +63,7 @@ object ThemeManager {
 
     fun setTheme(theme: AppTheme) {
         _currentTheme.value = theme
+        isLight = theme == AppTheme.BUZUL_BEYAZI
     }
     
     fun setPlayerStyle(style: PlayerStyle) {
@@ -73,6 +81,7 @@ object ThemeManager {
     fun loadTheme(prefs: SharedPreferences) {
         val saved = prefs.getString("app_theme", AppTheme.PREMIUM_DARK.name)
         _currentTheme.value = AppTheme.values().find { it.name == saved } ?: AppTheme.PREMIUM_DARK
+        isLight = _currentTheme.value == AppTheme.BUZUL_BEYAZI
         
         val savedStyle = prefs.getString("player_style", PlayerStyle.DEFAULT.name)
         _currentPlayerStyle.value = PlayerStyle.values().find { it.name == savedStyle } ?: PlayerStyle.DEFAULT

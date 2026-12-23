@@ -1,11 +1,11 @@
 package com.example.modernmusic.ui.screens
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -13,159 +13,170 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import com.example.modernmusic.data.model.Song
-import com.example.modernmusic.theme.*
+import com.example.modernmusic.theme.TextMuted
+import com.example.modernmusic.theme.TextPrimary
+import com.example.modernmusic.theme.TextSecondary
+import com.example.modernmusic.theme.ThemeManager
+import com.example.modernmusic.theme.contentOn
+import com.example.modernmusic.ui.components.KeepScreenOn
 
 @Composable
 fun CarModeScreen(
     currentSong: Song?,
     isPlaying: Boolean,
+    isShuffle: Boolean,
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onPreviousClick: () -> Unit,
     onShuffleClick: () -> Unit,
-    onExitCarMode: () -> Unit,
-    modifier: Modifier = Modifier
+    onExitCarMode: () -> Unit
 ) {
     val appTheme by ThemeManager.currentTheme.collectAsState()
     val tc = ThemeManager.getColors(appTheme)
+    val playPause by rememberUpdatedState(onPlayPauseClick)
+    val next by rememberUpdatedState(onNextClick)
+    val previous by rememberUpdatedState(onPreviousClick)
 
-    // Subtle background pulse when playing
-    val infiniteTransition = rememberInfiniteTransition(label = "car")
-    val bgAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.05f, targetValue = 0.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000), repeatMode = RepeatMode.Reverse
-        ), label = "carBg"
-    )
+    KeepScreenOn()
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.radialGradient(
-                    listOf(
-                        tc.primary.copy(alpha = if (isPlaying) bgAlpha else 0.05f),
-                        tc.background
-                    )
-                )
-            ),
-        contentAlignment = Alignment.Center
+            .background(tc.background) // opak taban: alttaki yazılar görünmez
+            .background(Brush.radialGradient(listOf(tc.primary.copy(alpha = 0.12f), Color.Transparent)))
+            .pointerInput(Unit) { detectTapGestures(onDoubleTap = { playPause() }) }
+            .pointerInput(Unit) {
+                var drag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { drag = 0f },
+                    onDragEnd = { if (drag < -150f) next() else if (drag > 150f) previous() }
+                ) { change, amount ->
+                    change.consume()
+                    drag += amount
+                }
+            }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 32.dp, vertical = 24.dp)
                 .statusBarsPadding()
-                .navigationBarsPadding(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("🚗 Araba Modu", color = TextSecondary, fontSize = 14.sp)
-                TextButton(onClick = onExitCarMode) {
-                    Text("Çıkış", color = TextMuted, fontSize = 14.sp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("🚗 Araba Modu", color = TextSecondary, fontSize = 16.sp)
+                TextButton(onClick = onExitCarMode) { Text("Çıkış", color = TextMuted, fontSize = 16.sp) }
+            }
+
+            // Orta alan kalan yüksekliğe göre ölçeklenir; yazılar üst üste binmez.
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                val artSize = (maxHeight - 140.dp).coerceIn(0.dp, 220.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (artSize >= 80.dp) {
+                        Box(
+                            modifier = Modifier
+                                .size(artSize)
+                                .clip(CircleShape)
+                                .background(tc.card),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("🎵", fontSize = 48.sp)
+                            AsyncImage(
+                                model = currentSong?.albumArtUri,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Spacer(Modifier.height(20.dp))
+                    }
+                    Text(
+                        currentSong?.title ?: "Çalmıyor",
+                        color = TextPrimary, fontSize = 24.sp, lineHeight = 30.sp,
+                        fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        currentSong?.artist ?: "",
+                        color = TextSecondary, fontSize = 18.sp,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
-            // Song info (large)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                // Big vinyl-style circle
-                Box(
-                    modifier = Modifier
-                        .size(160.dp)
-                        .shadow(24.dp, CircleShape, spotColor = tc.primary)
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(tc.primary.copy(0.6f), tc.card))),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("🎵", fontSize = 56.sp)
-                }
-
-                Spacer(Modifier.height(24.dp))
-
-                Text(
-                    currentSong?.title ?: "Çalmıyor",
-                    color = TextPrimary, fontSize = 26.sp, fontWeight = FontWeight.Black,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                LargeButton(Icons.Default.SkipPrevious, "Önceki", onPreviousClick, tc.card, TextPrimary, 80.dp)
+                LargeButton(
+                    if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    if (isPlaying) "Duraklat" else "Çal",
+                    onPlayPauseClick, tc.primary, contentOn(tc.primary), 100.dp
                 )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    currentSong?.artist ?: "",
-                    color = TextSecondary, fontSize = 18.sp
-                )
+                LargeButton(Icons.Default.SkipNext, "Sonraki", onNextClick, tc.card, TextPrimary, 80.dp)
             }
-
-            // LARGE Controls
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Main play row
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LargeControlButton(
-                        icon    = Icons.Default.SkipPrevious,
-                        label   = "Önceki",
-                        onClick = onPreviousClick,
-                        color   = tc.card,
-                        size    = 80.dp
-                    )
-                    LargeControlButton(
-                        icon    = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        label   = if (isPlaying) "Duraklat" else "Çal",
-                        onClick = onPlayPauseClick,
-                        color   = tc.primary,
-                        size    = 100.dp
-                    )
-                    LargeControlButton(
-                        icon    = Icons.Default.SkipNext,
-                        label   = "Sonraki",
-                        onClick = onNextClick,
-                        color   = tc.card,
-                        size    = 80.dp
-                    )
-                }
-                LargeControlButton(
-                    icon    = Icons.Default.Shuffle,
-                    label   = "Karıştır",
-                    onClick = onShuffleClick,
-                    color   = tc.card,
-                    size    = 64.dp
-                )
-            }
+            Spacer(Modifier.height(12.dp))
+            LargeButton(
+                Icons.Default.Shuffle,
+                if (isShuffle) "Karışık açık" else "Karıştır",
+                onShuffleClick,
+                if (isShuffle) tc.primary else tc.card,
+                if (isShuffle) contentOn(tc.primary) else TextPrimary,
+                64.dp
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "Çift dokun: Oynat/Duraklat  •  Kaydır: Şarkı değiştir",
+                color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.Center
+            )
         }
     }
 }
 
 @Composable
-private fun LargeControlButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun LargeButton(
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     color: Color,
-    size: androidx.compose.ui.unit.Dp
+    tint: Color,
+    size: Dp
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(
-            onClick  = onClick,
+            onClick = onClick,
             modifier = Modifier
                 .size(size)
-                .shadow(12.dp, CircleShape)
                 .clip(CircleShape)
                 .background(color)
-                .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+                .border(1.dp, TextMuted.copy(alpha = 0.3f), CircleShape)
         ) {
-            Icon(icon, label, tint = Color.White, modifier = Modifier.size(size * 0.45f))
+            Icon(icon, label, tint = tint, modifier = Modifier.size(size * 0.45f))
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(label, color = TextSecondary, fontSize = 11.sp)
     }
 }

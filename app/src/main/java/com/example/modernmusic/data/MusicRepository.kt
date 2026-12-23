@@ -83,53 +83,7 @@ class MusicRepository(private val context: Context) {
             e.printStackTrace()
         }
 
-        // If no songs found on device/emulator, provide high quality demo tracks so user can test immediately
-        if (songList.isEmpty()) {
-            songList.addAll(getDemoSongs(favoriteIds))
-        }
-
         songList
-    }
-
-    private fun getDemoSongs(favoriteIds: Set<Long>): List<Song> {
-        return listOf(
-            Song(
-                id = -1L,
-                title = "Midnight City Lights",
-                artist = "Neon Dreams",
-                album = "Cyber Synthwave 2026",
-                duration = 215000,
-                contentUri = Uri.parse("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"),
-                isFavorite = favoriteIds.contains(-1L)
-            ),
-            Song(
-                id = -2L,
-                title = "Sunset Chill Beats",
-                artist = "Lofi Lounge",
-                album = "Coffee & Rain",
-                duration = 184000,
-                contentUri = Uri.parse("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3"),
-                isFavorite = favoriteIds.contains(-2L)
-            ),
-            Song(
-                id = -3L,
-                title = "Starlight Odyssey",
-                artist = "Cosmic Wave",
-                album = "Interstellar Horizons",
-                duration = 246000,
-                contentUri = Uri.parse("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3"),
-                isFavorite = favoriteIds.contains(-3L)
-            ),
-            Song(
-                id = -4L,
-                title = "Electro Euphoria",
-                artist = "Pulse Motion",
-                album = "Future Bass Vol. 4",
-                duration = 198000,
-                contentUri = Uri.parse("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3"),
-                isFavorite = favoriteIds.contains(-4L)
-            )
-        )
     }
 
     fun toggleFavorite(songId: Long): Boolean {
@@ -151,6 +105,11 @@ class MusicRepository(private val context: Context) {
             ?.toSet() ?: emptySet()
     }
 
+    private val noiseTag = Regex(
+        "[\\[(][^\\])]*(official|video|lyrics?|audio|klip|hd|4k|kbps)[^\\])]*[\\])]",
+        RegexOption.IGNORE_CASE
+    )
+
     /**
      * Cleans up messy song/album titles from YouTube, TikTok, etc.
      * Removes: #hashtags, .mp3/.m4a/.flac extensions, leading/trailing underscores & spaces
@@ -158,7 +117,7 @@ class MusicRepository(private val context: Context) {
     private fun cleanTitle(raw: String): String {
         return raw
             .replace(Regex("(19|20)\\d{6}_?"), "")   // remove dates like 20260406
-            .replace(Regex("\\[.*?\\]|\\(.*?\\)"), "") // remove [Official Video], (Lyrics), etc
+            .replace(noiseTag, "")
             .replace(Regex("#\\S+"), "")           // remove #hashtags
             .replace(Regex("\\.(mp3|m4a|flac|ogg|wav|aac|opus)$", RegexOption.IGNORE_CASE), "")
             .replace(Regex("[-_]+"), " ")           // dash/underscore → space
@@ -171,7 +130,7 @@ class MusicRepository(private val context: Context) {
         if (raw == "<unknown>" || raw.isBlank()) return "Unknown Artist"
         return raw
             .replace(Regex("(19|20)\\d{6}_?"), "")
-            .replace(Regex("\\[.*?\\]|\\(.*?\\)"), "")
+            .replace(noiseTag, "")
             .replace(Regex("#\\S+"), "")
             .replace(Regex("[-_]+"), " ")
             .replace(Regex("\\s{2,}"), " ")

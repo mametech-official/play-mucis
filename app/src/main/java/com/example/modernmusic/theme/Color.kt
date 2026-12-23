@@ -1,12 +1,17 @@
 package com.example.modernmusic.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 
 // ─── COMMON ────────────────────────────────────────────────────────────────
 val HeartRed      = Color(0xFFEF4444)
-val TextPrimary   = Color(0xFFF8FAFC)
-val TextSecondary = Color(0xFF94A3B8)
-val TextMuted     = Color(0xFF64748B)
+val TextPrimary: Color get() = if (ThemeManager.isLight) Color(0xFF0F172A) else Color(0xFFF8FAFC)
+val TextSecondary: Color get() = if (ThemeManager.isLight) Color(0xFF475569) else Color(0xFF94A3B8)
+val TextMuted: Color get() = Color(0xFF64748B)
+
+/** Verilen zemin üzerinde okunacak yazı/ikon rengi. */
+fun contentOn(background: Color): Color =
+    if (background.luminance() > 0.45f) Color(0xFF0F172A) else Color.White
 
 // ─── THEME 1: NEON ORANGE (Default / Google Play Music) ───────────────────
 val NeonOrange      = Color(0xFFFF5722)

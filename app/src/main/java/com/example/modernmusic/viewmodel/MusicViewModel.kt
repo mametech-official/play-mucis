@@ -2,22 +2,22 @@ package com.example.modernmusic.viewmodel
 
 import android.app.Application
 import android.content.ComponentName
-import android.net.Uri
-import androidx.annotation.OptIn
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
-import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.example.modernmusic.audio.AudioFx
 import com.example.modernmusic.data.MusicRepository
 import com.example.modernmusic.data.model.Song
+import com.example.modernmusic.playback.SleepController
+import com.example.modernmusic.playback.Stats
 import com.example.modernmusic.service.MusicService
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,311 +25,186 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.Collator
+import java.util.Locale
 
 class MusicViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = MusicRepository(application)
-    private var controllerFuture: ListenableFuture<MediaController>? = null
-    private var mediaController: MediaController? = null
-
-    private val _songs = MutableStateFlow<List<Song>>(emptyList())
-    val songs: StateFlow<List<Song>> = _songs.asStateFlow()
-
-    private val _currentSong = MutableStateFlow<Song?>(null)
-    val currentSong: StateFlow<Song?> = _currentSong.asStateFlow()
-
-    private val _isPlaying = MutableStateFlow(false)
-    val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
-
-    private val _currentPosition = MutableStateFlow(0L)
-    val currentPosition: StateFlow<Long> = _currentPosition.asStateFlow()
-
-    private val _duration = MutableStateFlow(0L)
-    val duration: StateFlow<Long> = _duration.asStateFlow()
-
-    private val _isShuffle = MutableStateFlow(false)
-    val isShuffle: StateFlow<Boolean> = _isShuffle.asStateFlow()
-
-    private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
-    val repeatMode: StateFlow<Int> = _repeatMode.asStateFlow()
-
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-
-    private val _selectedTab = MutableStateFlow("All") // "All", "Favorites"
-    val selectedTab: StateFlow<String> = _selectedTab.asStateFlow()
-
-    private val _recentSongs = MutableStateFlow<List<com.example.modernmusic.data.model.Song>>(emptyList())
-    val recentSongs: StateFlow<List<com.example.modernmusic.data.model.Song>> = _recentSongs.asStateFlow()
-
-    private val _isNowPlayingExpanded = MutableStateFlow(false)
-    val isNowPlayingExpanded: StateFlow<Boolean> = _isNowPlayingExpanded.asStateFlow()
-
-    private val _showCarMode = MutableStateFlow(false)
-    val showCarMode: StateFlow<Boolean> = _showCarMode.asStateFlow()
-
-    private val _showEqualizer = MutableStateFlow(false)
-    val showEqualizer: StateFlow<Boolean> = _showEqualizer.asStateFlow()
-
-    private val _showSleepTimer = MutableStateFlow(false)
-    val showSleepTimer: StateFlow<Boolean> = _showSleepTimer.asStateFlow()
-
-    private val _showStats = MutableStateFlow(false)
-    val showStats: StateFlow<Boolean> = _showStats.asStateFlow()
-
-    private val _showTagEditor = MutableStateFlow<Song?>(null)
-    val showTagEditor: StateFlow<Song?> = _showTagEditor.asStateFlow()
-
-    private val _showRingtoneCutter = MutableStateFlow<Song?>(null)
-    val showRingtoneCutter: StateFlow<Song?> = _showRingtoneCutter.asStateFlow()
-
-    val equalizerManager = com.example.modernmusic.audio.EqualizerManager()
-
-    private val smartSleepManager = com.example.modernmusic.sensors.SmartSleepManager(application) {
-        mediaController?.pause()
-        android.widget.Toast.makeText(application, "Uyku algılandı, müzik duraklatıldı.", android.widget.Toast.LENGTH_LONG).show()
-    }
-
-    init {
-        equalizerManager.attach(0) // Global session
-    }
-
-    private var progressJob: Job? = null
-
     enum class SortOrder(val label: String) {
         DATE("Tarih"),
-        DURATION("Süre (Uzun/Kısa)"),
+        DURATION("Süre"),
         ARTIST("Sanatçı A-Z"),
         ALBUM("Albüm"),
         PLAY_COUNT("Dinlenme Sayısı"),
         TITLE("İsim A-Z")
     }
+
+    private val repository = MusicRepository(application)
+    private var controllerFuture: ListenableFuture<MediaController>? = null
+    private var mediaController: MediaController? = null
+
+    init {
+        Stats.init(application)
+        AudioFx.init(application)
+    }
+
+    private val _songs = MutableStateFlow<List<Song>>(emptyList())
+    val songs: StateFlow<List<Song>> = _songs.asStateFlow()
+
+    private val _currentId = MutableStateFlow<Long?>(null)
+    val currentSong: StateFlow<Song?> = combine(_currentId, _songs) { id, list -> list.find { it.id == id } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val recentSongs: StateFlow<List<Song>> = combine(Stats.recentIds, _songs) { ids, list ->
+        val byId = list.associateBy { it.id }
+        ids.mapNotNull { byId[it] }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val playCounts = Stats.playCounts
+    val totalListeningMs = Stats.totalMs
+
+    private val _isPlaying = MutableStateFlow(false)
+    val isPlaying = _isPlaying.asStateFlow()
+    private val _currentPosition = MutableStateFlow(0L)
+    val currentPosition = _currentPosition.asStateFlow()
+    private val _duration = MutableStateFlow(0L)
+    val duration = _duration.asStateFlow()
+    private val _isShuffle = MutableStateFlow(false)
+    val isShuffle = _isShuffle.asStateFlow()
+    private val _repeatMode = MutableStateFlow(Player.REPEAT_MODE_OFF)
+    val repeatMode = _repeatMode.asStateFlow()
+    private val _speed = MutableStateFlow(1f)
+    val speed = _speed.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery = _searchQuery.asStateFlow()
     private val _sortOrder = MutableStateFlow(SortOrder.DATE)
     val sortOrder = _sortOrder.asStateFlow()
 
-    fun setSortOrder(order: SortOrder) {
-        _sortOrder.value = order
-    }
+    private val _isNowPlayingExpanded = MutableStateFlow(false)
+    val isNowPlayingExpanded = _isNowPlayingExpanded.asStateFlow()
+    private val _showCarMode = MutableStateFlow(false)
+    val showCarMode = _showCarMode.asStateFlow()
+    private val _showAmbient = MutableStateFlow(false)
+    val showAmbient = _showAmbient.asStateFlow()
+    private val _showEqualizer = MutableStateFlow(false)
+    val showEqualizer = _showEqualizer.asStateFlow()
+    private val _showSleepTimer = MutableStateFlow(false)
+    val showSleepTimer = _showSleepTimer.asStateFlow()
+    private val _showStats = MutableStateFlow(false)
+    val showStats = _showStats.asStateFlow()
 
-    val filteredSongs: StateFlow<List<Song>> = combine(_songs, _searchQuery, _selectedTab, _sortOrder) { list, query, tab, order ->
-        var result = list
-        if (tab == "Favorites") {
-            result = result.filter { it.isFavorite }
-        }
-        if (query.isNotBlank()) {
-            result = result.filter {
-                it.title.contains(query, ignoreCase = true) ||
+    val filteredSongs: StateFlow<List<Song>> = combine(_songs, _searchQuery, _sortOrder) { list, query, order ->
+        val result = if (query.isBlank()) list else list.filter {
+            it.title.contains(query, ignoreCase = true) ||
                 it.artist.contains(query, ignoreCase = true) ||
                 it.album.contains(query, ignoreCase = true)
-            }
         }
-        result = when (order) {
-            SortOrder.TITLE -> result.sortedBy { it.title }
-            SortOrder.ARTIST -> result.sortedBy { it.artist }
+        val turkish = Collator.getInstance(Locale("tr", "TR"))
+        when (order) {
+            SortOrder.TITLE -> result.sortedWith { a, b -> turkish.compare(a.title, b.title) }
+            SortOrder.ARTIST -> result.sortedWith { a, b -> turkish.compare(a.artist, b.artist) }
+            SortOrder.ALBUM -> result.sortedWith { a, b -> turkish.compare(a.album, b.album) }
             SortOrder.DURATION -> result.sortedByDescending { it.duration }
             SortOrder.DATE -> result.sortedByDescending { it.id }
-            SortOrder.ALBUM -> result.sortedBy { it.album }
-            SortOrder.PLAY_COUNT -> {
-                val counts = playCounts.value
-                result.sortedByDescending { counts[it.id] ?: 0 }
-            }
+            SortOrder.PLAY_COUNT -> result.sortedByDescending { Stats.playCounts.value[it.id] ?: 0 }
         }
-        result
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), _songs.value)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     init {
-        initMediaController()
+        connect()
         loadMusic()
+        viewModelScope.launch {
+            while (true) {
+                mediaController?.let { if (it.isPlaying) readProgress(it) }
+                delay(250)
+            }
+        }
     }
 
-    private fun initMediaController() {
+    private fun connect() {
         val context = getApplication<Application>()
-        val sessionToken = SessionToken(context, ComponentName(context, MusicService::class.java))
-        controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
-        controllerFuture?.addListener({
+        val token = SessionToken(context, ComponentName(context, MusicService::class.java))
+        val future = MediaController.Builder(context, token).buildAsync()
+        controllerFuture = future
+        future.addListener({
             try {
-                mediaController = controllerFuture?.get()
-                setupPlayerListener()
+                val controller = future.get()
+                mediaController = controller
+                controller.addListener(object : Player.Listener {
+                    override fun onEvents(player: Player, events: Player.Events) = sync(player)
+                })
+                sync(controller) // müzik zaten çalıyorsa ekrana yansıt
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }, MoreExecutors.directExecutor())
     }
 
-    private fun setupPlayerListener() {
-        mediaController?.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                _isPlaying.value = playing
-                if (playing) {
-                    updateProgress()
-                } else {
-                    progressJob?.cancel()
-                }
-            }
+    private fun sync(player: Player) {
+        _currentId.value = player.currentMediaItem?.mediaId?.toLongOrNull()
+        _isPlaying.value = player.isPlaying
+        _isShuffle.value = player.shuffleModeEnabled
+        _repeatMode.value = player.repeatMode
+        _speed.value = player.playbackParameters.speed
+        readProgress(player)
+    }
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                mediaItem?.let { item ->
-                    val id = item.mediaId.toLongOrNull()
-                    val matchedSong = _songs.value.find { it.id == id }
-                    _currentSong.value = matchedSong
-                    _duration.value = mediaController?.duration?.coerceAtLeast(0L) ?: 0L
-                    
-                    if (id != null) {
-                        val currentCounts = _playCounts.value.toMutableMap()
-                        currentCounts[id] = (currentCounts[id] ?: 0) + 1
-                        _playCounts.value = currentCounts
-                    }
-                    
-                    // Track recent songs (max 20, no duplicates, newest first)
-                    if (matchedSong != null) {
-                        val current = _recentSongs.value.toMutableList()
-                        current.removeAll { it.id == matchedSong.id }
-                        current.add(0, matchedSong)
-                        _recentSongs.value = current.take(20)
-                    }
-                }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) {
-                    _duration.value = mediaController?.duration?.coerceAtLeast(0L) ?: 0L
-                }
-            }
-
-            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-                _isShuffle.value = shuffleModeEnabled
-            }
-
-            override fun onRepeatModeChanged(mode: Int) {
-                _repeatMode.value = mode
-            }
-        })
+    private fun readProgress(player: Player) {
+        _currentPosition.value = player.currentPosition.coerceAtLeast(0L)
+        _duration.value = player.duration.coerceAtLeast(0L)
     }
 
     fun loadMusic() {
-        viewModelScope.launch {
-            val list = repository.loadSongs()
-            _songs.value = list
-        }
+        viewModelScope.launch { _songs.value = repository.loadSongs() }
     }
 
-    fun pauseMusic() {
-        mediaController?.pause()
-    }
-
-    fun setSearchQuery(query: String) {
-        _searchQuery.value = query
-    }
-
-    fun setSelectedTab(tab: String) {
-        _selectedTab.value = tab
-    }
-
-    fun setNowPlayingExpanded(expanded: Boolean) {
-        _isNowPlayingExpanded.value = expanded
-    }
-
-    fun setShowCarMode(show: Boolean) {
-        _showCarMode.value = show
-    }
-
-    fun setShowEqualizer(show: Boolean) {
-        _showEqualizer.value = show
-    }
-
-    fun setShowSleepTimer(show: Boolean) {
-        _showSleepTimer.value = show
-    }
-
-    fun setShowStats(show: Boolean) {
-        _showStats.value = show
-    }
-
-    fun setShowTagEditor(song: Song?) {
-        _showTagEditor.value = song
-    }
-
-    fun setShowRingtoneCutter(song: Song?) {
-        _showRingtoneCutter.value = song
-    }
-
-    private var sleepTimerJob: Job? = null
-    fun startSleepTimer(ms: Long) {
-        sleepTimerJob?.cancel()
-        smartSleepManager.stop()
-        if (ms <= 0L) return // Cancelled
-        sleepTimerJob = viewModelScope.launch {
-            delay(ms)
-            // Pause music when timer expires
-            mediaController?.pause()
-        }
-    }
-
-    fun startSmartSleep(inactivityMs: Long) {
-        sleepTimerJob?.cancel()
-        smartSleepManager.start(inactivityMs)
-    }
-
-    @OptIn(UnstableApi::class)
-    fun playSong(song: Song) {
-        val controller = mediaController ?: return
-        val currentList = filteredSongs.value.ifEmpty { _songs.value }
-
-        val mediaItems = currentList.map { s ->
-            MediaItem.Builder()
-                .setMediaId(s.id.toString())
-                .setUri(s.contentUri)
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(s.title)
-                        .setArtist(s.artist)
-                        .setAlbumTitle(s.album)
-                        .setArtworkUri(s.albumArtUri)
-                        .build()
-                )
+    private fun Song.toMediaItem() = MediaItem.Builder()
+        .setMediaId(id.toString())
+        .setUri(contentUri)
+        .setMediaMetadata(
+            MediaMetadata.Builder()
+                .setTitle(title)
+                .setArtist(artist)
+                .setAlbumTitle(album)
+                .setArtworkUri(albumArtUri)
                 .build()
-        }
+        )
+        .build()
 
-        val startIndex = currentList.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
-
-        controller.setMediaItems(mediaItems, startIndex, 0L)
+    /** queue: ekranda görünen liste; sıradaki şarkılar bu sırayla çalar. */
+    fun playSong(song: Song, queue: List<Song> = filteredSongs.value) {
+        val controller = mediaController ?: return
+        val list = if (queue.any { it.id == song.id }) queue else _songs.value
+        val start = list.indexOfFirst { it.id == song.id }.coerceAtLeast(0)
+        controller.setMediaItems(list.map { it.toMediaItem() }, start, 0L)
         controller.prepare()
         controller.play()
+    }
 
-        _currentSong.value = song
-        _isPlaying.value = true
-        updateProgress()
+    fun shuffleAll(queue: List<Song>) {
+        val controller = mediaController ?: return
+        if (queue.isEmpty()) return
+        controller.shuffleModeEnabled = true
+        playSong(queue.random(), queue)
     }
 
     fun togglePlayPause() {
         val controller = mediaController ?: return
-        if (controller.isPlaying) {
-            controller.pause()
-        } else {
-            if (_currentSong.value == null && _songs.value.isNotEmpty()) {
-                playSong(_songs.value.first())
-            } else {
+        when {
+            controller.isPlaying -> controller.pause()
+            controller.mediaItemCount == 0 -> filteredSongs.value.firstOrNull()?.let { playSong(it) }
+            else -> {
+                controller.prepare()
                 controller.play()
             }
         }
     }
 
-    fun playRandomSong() {
-        if (_songs.value.isNotEmpty()) {
-            val randomSong = _songs.value.random()
-            playSong(randomSong)
-        }
-    }
-
-    fun skipToNext() {
-        mediaController?.seekToNextMediaItem()
-    }
-
-    fun skipToPrevious() {
-        mediaController?.seekToPreviousMediaItem()
-    }
+    fun pauseMusic() { mediaController?.pause() }
+    fun skipToNext() { mediaController?.seekToNextMediaItem() }
+    fun skipToPrevious() { mediaController?.seekToPreviousMediaItem() }
 
     fun seekTo(positionMs: Long) {
         mediaController?.seekTo(positionMs)
@@ -337,89 +212,65 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleShuffle() {
-        val controller = mediaController ?: return
-        val newShuffle = !controller.shuffleModeEnabled
-        controller.shuffleModeEnabled = newShuffle
-        _isShuffle.value = newShuffle
+        mediaController?.let { it.shuffleModeEnabled = !it.shuffleModeEnabled }
     }
 
     fun toggleRepeat() {
-        val controller = mediaController ?: return
-        val nextMode = when (controller.repeatMode) {
-            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-            else -> Player.REPEAT_MODE_OFF
-        }
-        controller.repeatMode = nextMode
-        _repeatMode.value = nextMode
-    }
-
-    fun toggleFavorite(song: Song) {
-        val isFav = repository.toggleFavorite(song.id)
-        _songs.value = _songs.value.map {
-            if (it.id == song.id) it.copy(isFavorite = isFav) else it
-        }
-        if (_currentSong.value?.id == song.id) {
-            _currentSong.value = _currentSong.value?.copy(isFavorite = isFav)
-        }
-        val msg = if (isFav) "Favorilere eklendi" else "Favorilerden çıkarıldı"
-        android.widget.Toast.makeText(getApplication(), msg, android.widget.Toast.LENGTH_SHORT).show()
-    }
-    private val _totalListeningMs = MutableStateFlow(0L)
-    val totalListeningMs: StateFlow<Long> = _totalListeningMs.asStateFlow()
-
-    private val _playCounts = MutableStateFlow<Map<Long, Int>>(emptyMap())
-    val playCounts: StateFlow<Map<Long, Int>> = _playCounts.asStateFlow()
-
-    private fun updateProgress() {
-        progressJob?.cancel()
-        progressJob = viewModelScope.launch {
-            while (true) {
-                val controller = mediaController
-                if (controller != null && controller.isPlaying) {
-                    val pos = controller.currentPosition
-                    val dur = controller.duration
-                    _currentPosition.value = pos
-                    _duration.value = if (dur < 0) 0 else dur
-                    
-                    // Stats calculation
-                    _totalListeningMs.value += 100L
-
-                    // ── Crossfade Logic (3 seconds) ──
-                    if (dur > 0) {
-                        val remaining = dur - pos
-                        when {
-                            remaining < 3000L -> {
-                                // Fade out at the end
-                                val volume = (remaining.toFloat() / 3000f).coerceIn(0f, 1f)
-                                controller.volume = volume
-                            }
-                            pos < 3000L -> {
-                                // Fade in at the start
-                                val volume = (pos.toFloat() / 3000f).coerceIn(0f, 1f)
-                                controller.volume = volume
-                            }
-                            else -> {
-                                // Normal volume
-                                if (controller.volume < 1f) controller.volume = 1f
-                            }
-                        }
-                    }
-                }
-                delay(100)
+        mediaController?.let {
+            it.repeatMode = when (it.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
             }
         }
     }
 
-    private fun stopProgressTracker() {
-        progressJob?.cancel()
+    fun setSpeed(value: Float) { mediaController?.setPlaybackSpeed(value) }
+
+    fun playNext(song: Song) {
+        val controller = mediaController ?: return
+        if (controller.mediaItemCount == 0) {
+            playSong(song, listOf(song))
+            return
+        }
+        controller.addMediaItem(controller.currentMediaItemIndex + 1, song.toMediaItem())
+        toast("Sıradaki olarak eklendi")
+    }
+
+    fun removeFromQueue(song: Song) {
+        val controller = mediaController ?: return
+        for (i in controller.mediaItemCount - 1 downTo 0) {
+            if (controller.getMediaItemAt(i).mediaId == song.id.toString()) controller.removeMediaItem(i)
+        }
+        toast("Çalma sırasından kaldırıldı")
+    }
+
+    fun toggleFavorite(song: Song) {
+        val isFavorite = repository.toggleFavorite(song.id)
+        _songs.value = _songs.value.map { if (it.id == song.id) it.copy(isFavorite = isFavorite) else it }
+        toast(if (isFavorite) "Favorilere eklendi" else "Favorilerden çıkarıldı")
+    }
+
+    fun startSleepTimer(ms: Long) = SleepController.startTimer(ms)
+    fun sleepAfterSong() = SleepController.stopAfterCurrentSong()
+    fun startSmartSleep(ms: Long) = SleepController.startSmart(getApplication(), ms)
+    fun cancelSleep() = SleepController.cancel()
+
+    fun setSearchQuery(query: String) { _searchQuery.value = query }
+    fun setSortOrder(order: SortOrder) { _sortOrder.value = order }
+    fun setNowPlayingExpanded(value: Boolean) { _isNowPlayingExpanded.value = value }
+    fun setShowCarMode(value: Boolean) { _showCarMode.value = value }
+    fun setShowAmbient(value: Boolean) { _showAmbient.value = value }
+    fun setShowEqualizer(value: Boolean) { _showEqualizer.value = value }
+    fun setShowSleepTimer(value: Boolean) { _showSleepTimer.value = value }
+    fun setShowStats(value: Boolean) { _showStats.value = value }
+
+    private fun toast(message: String) {
+        Toast.makeText(getApplication(), message, Toast.LENGTH_SHORT).show()
     }
 
     override fun onCleared() {
         super.onCleared()
-        stopProgressTracker()
-        controllerFuture?.let {
-            MediaController.releaseFuture(it)
-        }
+        controllerFuture?.let { MediaController.releaseFuture(it) }
     }
 }

@@ -59,6 +59,8 @@ fun HomeScreen(
     val focusManager   = LocalFocusManager.current
     val recentSongs    by viewModel.recentSongs.collectAsState()
 
+    val context        = LocalContext.current
+    val speed          by viewModel.speed.collectAsState()
     var selectedTab by remember { mutableStateOf("Şarkılar") }
     var isGridMode by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
@@ -187,7 +189,7 @@ fun HomeScreen(
                     QuickAccessCard(
                         title = "Albümler",
                         icon = Icons.Default.Album,
-                        gradient = listOf(tc.primary.copy(alpha = 0.3f), tc.primary.copy(alpha = 0.1f)),
+                        gradient = listOf(Color(0xFF3B2F63), Color(0xFF241D3D)),
                         modifier = Modifier.weight(1f)
                     ) { selectedTab = "Albümler" }
                 }
@@ -223,7 +225,7 @@ fun HomeScreen(
                         imageVector = Icons.Default.PlayCircleFilled,
                         contentDescription = "Shuffle",
                         tint = tc.primary,
-                        modifier = Modifier.size(40.dp).clickable { viewModel.toggleShuffle(); viewModel.skipToNext() }
+                        modifier = Modifier.size(40.dp).clickable { viewModel.shuffleAll(displaySongs) }
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
@@ -288,7 +290,7 @@ fun HomeScreen(
             if (displaySongs.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("Şarkı bulunamadı", color = Color.White.copy(alpha = 0.5f))
+                        Text("Şarkı bulunamadı", color = TextSecondary)
                     }
                 }
             } else {
@@ -303,7 +305,7 @@ fun HomeScreen(
                                     song = song,
                                     isCurrentSong = (song.id == currentSong?.id),
                                     isPlaying = (song.id == currentSong?.id && isPlaying),
-                                    onSongClick = { focusManager.clearFocus(); viewModel.playSong(song) },
+                                    onSongClick = { focusManager.clearFocus(); viewModel.playSong(song, displaySongs) },
                                     onMenuClick = { selectedMenuSong = song },
                                     onToggleFavorite = { viewModel.toggleFavorite(song) },
                                     modifier = Modifier.weight(1f)
@@ -322,7 +324,7 @@ fun HomeScreen(
                             isPlaying = (song.id == currentSong?.id && isPlaying),
                             onSongClick = {
                                 focusManager.clearFocus()
-                                viewModel.playSong(song)
+                                viewModel.playSong(song, displaySongs)
                             },
                             onMenuClick = { selectedMenuSong = song },
                             onToggleFavorite = { viewModel.toggleFavorite(song) }
@@ -337,12 +339,19 @@ fun HomeScreen(
                 song = song,
                 tc = tc,
                 onDismiss = { selectedMenuSong = null },
-                onAddToPlaylist = { selectedMenuSong = null },
+                speed = speed,
+                onPlayNext = { selectedMenuSong = null; viewModel.playNext(song) },
                 onSleepTimer = { selectedMenuSong = null; viewModel.setShowSleepTimer(true) },
-                onPlaybackSpeed = { selectedMenuSong = null },
-                onEditSongInfo = { selectedMenuSong = null; viewModel.setShowTagEditor(song) },
-                onShare = { selectedMenuSong = null },
-                onRemoveFromQueue = { selectedMenuSong = null },
+                onSpeed = { viewModel.setSpeed(it) },
+                onShare = {
+                    selectedMenuSong = null
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND)
+                        .setType("audio/*")
+                        .putExtra(android.content.Intent.EXTRA_STREAM, song.contentUri)
+                        .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.startActivity(android.content.Intent.createChooser(send, "Şarkıyı paylaş"))
+                },
+                onRemoveFromQueue = { selectedMenuSong = null; viewModel.removeFromQueue(song) },
                 onToggleFavorite = { selectedMenuSong = null; viewModel.toggleFavorite(song) }
             )
         }
@@ -422,52 +431,12 @@ fun HomeScreen(
 }
 
 @Composable
-fun DiscoverCard(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
-    Box(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(color.copy(alpha = 0.8f), color.copy(alpha = 0.3f))
-                )
-            )
-            .clickable { onClick() }
-            .padding(12.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = color)
-            }
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                lineHeight = 14.sp
-            )
-        }
-    }
-}
-
-@Composable
 fun LibraryTab(text: String, isSelected: Boolean, onClick: () -> Unit) {
     val tc = ThemeManager.getColors(ThemeManager.currentTheme.collectAsState().value)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }) {
         Text(
             text = text,
-            color = if (isSelected) Color.White else Color.White.copy(alpha = 0.5f),
+            color = if (isSelected) TextPrimary else TextSecondary,
             fontSize = 14.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
         )

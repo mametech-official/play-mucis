@@ -32,7 +32,6 @@ import coil.compose.rememberAsyncImagePainter
 import com.example.modernmusic.data.model.Song
 import com.example.modernmusic.theme.*
 import com.example.modernmusic.ui.components.DynamicBackground
-import com.example.modernmusic.ui.components.ParticleExplosion
 import androidx.compose.foundation.basicMarquee
 
 @Composable
@@ -54,8 +53,7 @@ fun NowPlayingScreen(
     onOpenCarMode: () -> Unit = {},
     onOpenSleepTimer: () -> Unit = {},
     onOpenEqualizer: () -> Unit = {},
-    onOpenTagEditor: (Song) -> Unit = {},
-    onOpenRingtoneCutter: (Song) -> Unit = {},
+    onOpenAmbient: () -> Unit = {},
     onOpenPlayerStyles: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -64,21 +62,18 @@ fun NowPlayingScreen(
     var isUserSeeking   by remember { mutableStateOf(false) }
     var seekPosition    by remember { mutableFloatStateOf(0f) }
     var albumBitmap     by remember { mutableStateOf<Bitmap?>(null) }
-    var particleTrigger by remember { mutableIntStateOf(0) }
-    var heartX          by remember { mutableFloatStateOf(0f) }
-    var heartY          by remember { mutableFloatStateOf(0f) }
 
-    // Vinyl rotation animation
-    val infiniteTransition = rememberInfiniteTransition(label = "vinyl")
-    val vinylAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue  = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(8000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "vinylAngle"
-    )
+    // Plak yalnızca müzik çalarken döner, durunca olduğu açıda kalır
+    var vinylAngle by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(isPlaying) {
+        var last = 0L
+        while (isPlaying) {
+            withFrameMillis { now ->
+                if (last != 0L) vinylAngle = (vinylAngle + (now - last) * 0.045f) % 360f
+                last = now
+            }
+        }
+    }
     // Pickup arm angle: retracted (−30°) when paused, on record when playing (15°)
     val armAngle by animateFloatAsState(
         targetValue    = if (isPlaying) 15f else -30f,
@@ -110,6 +105,9 @@ fun NowPlayingScreen(
                     }
 
                     Row {
+                        IconButton(onClick = onOpenAmbient) {
+                            Icon(Icons.Default.NightsStay, "Ambiyans", tint = Color.White)
+                        }
                         IconButton(onClick = onOpenPlayerStyles) {
                             Icon(Icons.Default.Checkroom, "Themes", tint = Color.White)
                         }
@@ -126,10 +124,9 @@ fun NowPlayingScreen(
                                 onDismissRequest = { expanded = false },
                                 modifier = Modifier.background(DarkCard)
                             ) {
-                                DropdownMenuItem(text = { Text("🚗 Araba Modu", color = TextPrimary) }, onClick = { expanded = false; onOpenCarMode() })
-                                DropdownMenuItem(text = { Text("😴 Uyku Zamanlayıcısı", color = TextPrimary) }, onClick = { expanded = false; onOpenSleepTimer() })
-                                DropdownMenuItem(text = { Text("🏷️ Etiket Düzenle", color = TextPrimary) }, onClick = { expanded = false; onOpenTagEditor(song) })
-                                DropdownMenuItem(text = { Text("✂️ Zil Sesi Yap", color = TextPrimary) }, onClick = { expanded = false; onOpenRingtoneCutter(song) })
+                                DropdownMenuItem(text = { Text("🚗 Araba Modu", color = Color.White) }, onClick = { expanded = false; onOpenCarMode() })
+                                DropdownMenuItem(text = { Text("😴 Uyku Zamanlayıcısı", color = Color.White) }, onClick = { expanded = false; onOpenSleepTimer() })
+                                DropdownMenuItem(text = { Text("🌙 Ambiyans Ekranı", color = Color.White) }, onClick = { expanded = false; onOpenAmbient() })
                             }
                         }
                     }
@@ -147,8 +144,12 @@ fun NowPlayingScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     val painter = rememberAsyncImagePainter(
-                        model = song.albumArtUri,
+                        model = coil.request.ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                            .data(song.albumArtUri)
+                            .allowHardware(false)
+                            .build(),
                         onState = { state ->
+                            if (state is coil.compose.AsyncImagePainter.State.Error) albumBitmap = null
                             if (state is coil.compose.AsyncImagePainter.State.Success) {
                                 val bmp = state.result.drawable
                                 if (bmp is android.graphics.drawable.BitmapDrawable) {
@@ -175,7 +176,7 @@ fun NowPlayingScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .rotate(if (isPlaying) vinylAngle else vinylAngle)
+                                    .rotate(vinylAngle)
                                     .shadow(32.dp, CircleShape, spotColor = NeonOrange.copy(alpha = 0.5f))
                                     .clip(CircleShape)
                                     .background(Brush.radialGradient(listOf(Color(0xFF28485C), Color(0xFF1B313F))))
@@ -198,7 +199,7 @@ fun NowPlayingScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .rotate(if (isPlaying) vinylAngle else vinylAngle)
+                                    .rotate(vinylAngle)
                                     .shadow(32.dp, CircleShape, spotColor = NeonOrange.copy(alpha = 0.5f))
                                     .clip(CircleShape)
                                     .background(Color(0xFF111111))
@@ -230,7 +231,7 @@ fun NowPlayingScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize(0.85f)
-                                        .rotate(if (isPlaying) vinylAngle else vinylAngle)
+                                        .rotate(vinylAngle)
                                         .clip(CircleShape)
                                         .background(Color(0xFFBBBBBB)) // Shiny CD back
                                         .border(2.dp, Color.DarkGray, CircleShape),
@@ -276,10 +277,10 @@ fun NowPlayingScreen(
                                         modifier = Modifier.fillMaxWidth().align(Alignment.Center),
                                         horizontalArrangement = Arrangement.SpaceEvenly
                                     ) {
-                                        Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color.Black).rotate(if(isPlaying) vinylAngle else 0f)) {
+                                        Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color.Black).rotate(vinylAngle)) {
                                             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color.White).align(Alignment.CenterEnd))
                                         }
-                                        Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color.Black).rotate(if(isPlaying) vinylAngle else 0f)) {
+                                        Box(modifier = Modifier.size(30.dp).clip(CircleShape).background(Color.Black).rotate(vinylAngle)) {
                                             Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(Color.White).align(Alignment.CenterEnd))
                                         }
                                     }
@@ -304,24 +305,10 @@ fun NowPlayingScreen(
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     
-                    // Lyrics tag and Favorite Button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        horizontalArrangement = Arrangement.End
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.White.copy(alpha = 0.15f))
-                                .clickable { /* Add Lyrics */ }
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Şarkı sözü yok ", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
-                            Text("Ekle", color = Color(0xFFC4BA70), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-
                         IconButton(onClick = { onToggleFavorite(song) }) {
                             Icon(
                                 if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
@@ -418,13 +405,6 @@ fun NowPlayingScreen(
                 Spacer(Modifier.height(12.dp))
             }
 
-            // Particle explosion overlay
-            ParticleExplosion(
-                trigger  = particleTrigger,
-                centerX  = heartX,
-                centerY  = heartY,
-                modifier = Modifier.fillMaxSize()
-            )
         }
     }
 }
