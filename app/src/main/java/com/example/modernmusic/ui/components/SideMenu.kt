@@ -68,6 +68,7 @@ fun SideMenu(
             MenuItem(Icons.Default.Timer, "Uyku zamanlayıcısı", onSleepTimer)
             MenuItem(Icons.Default.Style, "Oynatıcı stilleri", onPlayerStyles)
             MenuItem(Icons.Default.BarChart, "İstatistikler", onStats)
+            MenuItem(Icons.Default.ScreenRotation, "Hareket kontrolleri") { showMotionSettings = true }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = tc.border)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text("Sallayarak şarkı geç", color = TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))

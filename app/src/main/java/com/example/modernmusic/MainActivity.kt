@@ -1,5 +1,6 @@
 package com.example.modernmusic
 
+import com.example.modernmusic.ui.components.MotionControls
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -249,6 +250,8 @@ fun AppContent(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChange: 
                     onExitAmbient = { viewModel.setShowAmbient(false) }
                 )
             }
+
+            MotionControls(viewModel)
 
             if (showSleepTimer) {
                 SleepTimerSheet(
