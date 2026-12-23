@@ -33,6 +33,7 @@ import com.example.modernmusic.data.model.Song
 import com.example.modernmusic.theme.*
 import com.example.modernmusic.ui.components.DynamicBackground
 import com.example.modernmusic.ui.components.PlayingAmbience
+import com.example.modernmusic.ui.components.AmbiencePickerButton
 import androidx.compose.foundation.basicMarquee
 
 @Composable
@@ -107,6 +108,7 @@ fun NowPlayingScreen(
                     }
 
                     Row {
+                        AmbiencePickerButton()
                         IconButton(onClick = onOpenAmbient) {
                             Icon(Icons.Default.NightsStay, "Ambiyans", tint = Color.White)
                         }
