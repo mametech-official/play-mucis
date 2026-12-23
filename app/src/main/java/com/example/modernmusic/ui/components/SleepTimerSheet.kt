@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,16 +54,16 @@ fun SleepTimerSheet(
                 .padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("😴 Uyku Zamanlayıcısı", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("😴 Uyku Zamanlayıcısı"), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             listOf(15, 30, 45, 60).forEach { m -> Choice("$m dakika") { onTimer(m * 60_000L) } }
-            Choice("Şarkı bitince") { onAfterSong() }
-            Text("Özel: $minutes dakika", color = TextSecondary, fontSize = 13.sp)
+            Choice(tr("Şarkı bitince")) { onAfterSong() }
+            Text(tr("Özel: %s dakika", minutes), color = TextSecondary, fontSize = 13.sp)
             Slider(value = minutes.toFloat(), onValueChange = { minutes = it.toInt() }, valueRange = 1f..120f)
-            Choice("$minutes dakika sonra kapat") { onTimer(minutes * 60_000L) }
-            Choice("🤖 Akıllı uyku ($minutes dk hareketsizlikte)") { onSmartSleep(minutes * 60_000L) }
+            Choice(tr("%s dakika sonra kapat", minutes)) { onTimer(minutes * 60_000L) }
+            Choice(tr("🤖 Akıllı uyku (%s dk hareketsizlikte)", minutes)) { onSmartSleep(minutes * 60_000L) }
             TextButton(onClick = { onCancelTimer(); onDismiss() }) {
-                Text("Zamanlayıcıyı iptal et", color = TextMuted)
+                Text(tr("Zamanlayıcıyı iptal et"), color = TextMuted)
             }
             Spacer(Modifier.height(24.dp))
         }

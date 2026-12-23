@@ -1,5 +1,7 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.Lang
+import com.example.modernmusic.tr
 import android.app.Activity
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.animation.AnimatedVisibility
@@ -90,7 +92,7 @@ fun AmbientScreen(
     var date by remember { mutableStateOf("") }
     var burnShift by remember { mutableStateOf(0) }
     LaunchedEffect(Unit) {
-        val turkish = Locale("tr", "TR")
+        val turkish = Locale(Lang.code)
         var tick = 0
         while (true) {
             val now = Date()
@@ -255,7 +257,7 @@ fun AmbientScreen(
                     Crossfade(currentSong, animationSpec = tween(700), label = "song") { song ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                song?.title ?: "Müzik seçilmedi",
+                                song?.title ?: tr("Müzik seçilmedi"),
                                 color = Color.White, fontSize = 20.sp, lineHeight = 26.sp,
                                 fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis
@@ -303,10 +305,10 @@ fun AmbientScreen(
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onExitAmbient) {
-                    Icon(Icons.Default.Close, "Çıkış", tint = Color.White.copy(alpha = 0.6f))
+                    Icon(Icons.Default.Close, tr("Çıkış"), tint = Color.White.copy(alpha = 0.6f))
                 }
                 IconButton(onClick = { interaction++; onPreviousClick() }) {
-                    Icon(Icons.Default.SkipPrevious, "Önceki", tint = Color.White, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Default.SkipPrevious, tr("Önceki"), tint = Color.White, modifier = Modifier.size(32.dp))
                 }
                 IconButton(
                     onClick = { interaction++; onPlayPauseClick() },
@@ -314,7 +316,7 @@ fun AmbientScreen(
                 ) {
                     Icon(
                         if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        "Oynat veya duraklat", tint = Color.White, modifier = Modifier.size(34.dp)
+                        tr("Oynat veya duraklat"), tint = Color.White, modifier = Modifier.size(34.dp)
                     )
                 }
                 IconButton(onClick = { interaction++; onNextClick() }) {

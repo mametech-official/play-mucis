@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -82,8 +83,8 @@ fun CarModeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("🚗 Araba Modu", color = TextSecondary, fontSize = 16.sp)
-                TextButton(onClick = onExitCarMode) { Text("Çıkış", color = TextMuted, fontSize = 16.sp) }
+                Text(tr("🚗 Araba Modu"), color = TextSecondary, fontSize = 16.sp)
+                TextButton(onClick = onExitCarMode) { Text(tr("Çıkış"), color = TextMuted, fontSize = 16.sp) }
             }
 
             // Orta alan kalan yüksekliğe göre ölçeklenir; yazılar üst üste binmez.
@@ -112,7 +113,7 @@ fun CarModeScreen(
                         Spacer(Modifier.height(20.dp))
                     }
                     Text(
-                        currentSong?.title ?: "Çalmıyor",
+                        currentSong?.title ?: tr("Çalmıyor"),
                         color = TextPrimary, fontSize = 24.sp, lineHeight = 30.sp,
                         fontWeight = FontWeight.Black, textAlign = TextAlign.Center,
                         maxLines = 2, overflow = TextOverflow.Ellipsis
@@ -130,10 +131,10 @@ fun CarModeScreen(
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LargeButton(Icons.Default.SkipPrevious, "Önceki", onPreviousClick, tc.card, TextPrimary, 80.dp)
+                LargeButton(Icons.Default.SkipPrevious, tr("Önceki"), onPreviousClick, tc.card, TextPrimary, 80.dp)
                 LargeButton(
                     if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    if (isPlaying) "Duraklat" else "Çal",
+                    if (isPlaying) tr("Duraklat") else tr("Çal"),
                     onPlayPauseClick, tc.primary, contentOn(tc.primary), 100.dp
                 )
                 LargeButton(Icons.Default.SkipNext, "Sonraki", onNextClick, tc.card, TextPrimary, 80.dp)
@@ -141,7 +142,7 @@ fun CarModeScreen(
             Spacer(Modifier.height(12.dp))
             LargeButton(
                 Icons.Default.Shuffle,
-                if (isShuffle) "Karışık açık" else "Karıştır",
+                if (isShuffle) tr("Karışık açık") else tr("Karıştır"),
                 onShuffleClick,
                 if (isShuffle) tc.primary else tc.card,
                 if (isShuffle) contentOn(tc.primary) else TextPrimary,
@@ -149,7 +150,7 @@ fun CarModeScreen(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Çift dokun: Oynat/Duraklat  •  Kaydır: Şarkı değiştir",
+                tr("Çift dokun: Oynat/Duraklat  •  Kaydır: Şarkı değiştir"),
                 color = TextMuted, fontSize = 11.sp, textAlign = TextAlign.Center
             )
         }

@@ -45,7 +45,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:singleLine="true"
-            android:text="Müzik Çalınmıyor"
+            android:text="♪"
             android:textColor="#B3FFFFFF"
             android:textSize="13sp" />
     </LinearLayout>

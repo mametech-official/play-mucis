@@ -1,5 +1,6 @@
 package com.example.modernmusic.playback
 
+import com.example.modernmusic.tr
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -39,7 +40,7 @@ object SleepController {
         val app = context.applicationContext
         smart = SmartSleepManager(app) {
             player?.pause()
-            Toast.makeText(app, "Uyku algılandı, müzik duraklatıldı.", Toast.LENGTH_LONG).show()
+            Toast.makeText(app, tr("Uyku algılandı, müzik duraklatıldı."), Toast.LENGTH_LONG).show()
         }.also { it.start(inactivityMs) }
     }
 

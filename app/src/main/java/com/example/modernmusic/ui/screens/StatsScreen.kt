@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -44,7 +45,7 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
 
     // Fallback if empty
     val displayStats = if (sortedStats.isEmpty()) {
-        listOf(ListenStat("Henüz şarkı dinlenmedi", "", 0, 0))
+        listOf(ListenStat(tr("Henüz şarkı dinlenmedi"), "", 0, 0))
     } else sortedStats
 
     com.example.modernmusic.ui.components.ThemedBackground(
@@ -60,7 +61,7 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
                 verticalAlignment = Alignment.CenterVertically
             ) {
             IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null, tint = TextPrimary) }
-            Text("📊 İstatistikler", color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("📊 İstatistikler"), color = TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Box {}
         }
 
@@ -80,14 +81,14 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
                     .padding(20.dp)
             ) {
                 Column {
-                    Text("🎵 Toplam", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Text(tr("🎵 Toplam"), color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("$totalMinutes Dakika", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
-                    Text("müzik dinlediniz", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+                    Text(tr("%s Dakika", totalMinutes), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Black)
+                    Text(tr("müzik dinlediniz"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
                 }
             }
 
-            Text("🏆 En Çok Çalınanlar", color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(tr("🏆 En Çok Çalınanlar"), color = TextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
 
             displayStats.forEachIndexed { i, stat ->
                 Row(
@@ -125,7 +126,7 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
 
                     Column(horizontalAlignment = Alignment.End) {
                         Text("${stat.playCount}x", color = tc.primary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("${stat.totalMinutes} dk", color = TextMuted, fontSize = 11.sp)
+                        Text(tr("%s dk", stat.totalMinutes), color = TextMuted, fontSize = 11.sp)
                     }
                 }
 
@@ -157,15 +158,15 @@ fun StatsScreen(viewModel: com.example.modernmusic.viewmodel.MusicViewModel, onC
                     Column(
                         Modifier.weight(1f).clickable { copyDeviceId(context, androidId) }
                     ) {
-                        Text("Premium Lisans", color = tc.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("Cihaz ID: $androidId", color = TextMuted, fontSize = 11.sp)
+                        Text(tr("Premium Lisans"), color = tc.primary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Cihaz ID: %s", androidId), color = TextMuted, fontSize = 11.sp)
                         Spacer(Modifier.height(4.dp))
                         
                         val licType = com.example.modernmusic.ui.screens.LicenseManager.licenseType(context)
                         val days = com.example.modernmusic.ui.screens.LicenseManager.daysRemaining(context)
-                        val durationText = if (days == Long.MAX_VALUE) "Sınırsız / Ömür Boyu" else "$days gün kaldı"
+                        val durationText = if (days == Long.MAX_VALUE) tr("Sınırsız / Ömür Boyu") else tr("%s gün kaldı", days)
                         
-                        Text("$licType ($durationText)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text("${tr(licType)} ($durationText)", color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }

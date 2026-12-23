@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,7 +110,7 @@ fun HomeScreen(
                     TextField(
                         value = searchQuery,
                         onValueChange = { viewModel.setSearchQuery(it) },
-                        placeholder = { Text("Müzik ara...", color = com.example.modernmusic.theme.TextSecondary) },
+                        placeholder = { Text(tr("Müzik ara..."), color = com.example.modernmusic.theme.TextSecondary) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
                             unfocusedContainerColor = Color.Transparent,
@@ -147,14 +148,14 @@ fun HomeScreen(
                 ) {
                     Column {
                         Text(
-                            text = "Kütüphanen",
+                            text = tr("Kütüphanen"),
                             color = com.example.modernmusic.theme.TextPrimary,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${songs.size} Şarkı • $favCount Favori",
+                            text = tr("%s Şarkı • %s Favori", songs.size, favCount),
                             color = com.example.modernmusic.theme.TextSecondary,
                             fontSize = 14.sp
                         )
@@ -172,7 +173,7 @@ fun HomeScreen(
                 ) {
                     QuickAccessCard(
                         title = "En son",
-                        subtitle = "$recentCount parça",
+                        subtitle = tr("%s parça", recentCount),
                         icon = Icons.Default.History,
                         gradient = listOf(Color(0xFF2B3A4F), Color(0xFF1E293B)),
                         modifier = Modifier.weight(1f)
@@ -180,7 +181,7 @@ fun HomeScreen(
 
                     QuickAccessCard(
                         title = "Favoriler",
-                        subtitle = "$favCount parça",
+                        subtitle = tr("%s parça", favCount),
                         icon = Icons.Default.Favorite,
                         gradient = listOf(Color(0xFF4A2B2B), Color(0xFF331E1E)),
                         modifier = Modifier.weight(1f)
@@ -229,7 +230,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Karışık çal",
+                        text = tr("Karışık çal"),
                         color = tc.primary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
@@ -246,7 +247,7 @@ fun HomeScreen(
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = sortOrder.label,
+                                text = tr(sortOrder.label),
                                 color = tc.primary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
@@ -266,7 +267,7 @@ fun HomeScreen(
                         ) {
                             com.example.modernmusic.viewmodel.MusicViewModel.SortOrder.values().forEach { order ->
                                 DropdownMenuItem(
-                                    text = { Text(order.label, color = com.example.modernmusic.theme.TextPrimary) },
+                                    text = { Text(tr(order.label), color = com.example.modernmusic.theme.TextPrimary) },
                                     onClick = { 
                                         viewModel.setSortOrder(order)
                                         showSortMenu = false
@@ -290,7 +291,7 @@ fun HomeScreen(
             if (displaySongs.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("Şarkı bulunamadı", color = TextSecondary)
+                        Text(tr("Şarkı bulunamadı"), color = TextSecondary)
                     }
                 }
             } else {
@@ -349,7 +350,7 @@ fun HomeScreen(
                         .setType("audio/*")
                         .putExtra(android.content.Intent.EXTRA_STREAM, song.contentUri)
                         .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    context.startActivity(android.content.Intent.createChooser(send, "Şarkıyı paylaş"))
+                    context.startActivity(android.content.Intent.createChooser(send, tr("Şarkıyı paylaş")))
                 },
                 onRemoveFromQueue = { selectedMenuSong = null; viewModel.removeFromQueue(song) },
                 onToggleFavorite = { selectedMenuSong = null; viewModel.toggleFavorite(song) }
@@ -390,7 +391,7 @@ fun HomeScreen(
             AlertDialog(
                 onDismissRequest = { showThemeDialog = false },
                 containerColor = tc.card,
-                title = { Text("Tema Seçin", color = TextPrimary) },
+                title = { Text(tr("Tema Seçin"), color = TextPrimary) },
                 text = {
                     val context = LocalContext.current
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -415,14 +416,14 @@ fun HomeScreen(
                                         .background(optColors.primary)
                                 )
                                 Spacer(Modifier.width(16.dp))
-                                Text(themeOpt.displayName, color = TextPrimary, fontSize = 16.sp)
+                                Text(tr(themeOpt.displayName), color = TextPrimary, fontSize = 16.sp)
                             }
                         }
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = { showThemeDialog = false }) {
-                        Text("Kapat", color = tc.primary)
+                        Text(tr("Kapat"), color = tc.primary)
                     }
                 }
             )
@@ -435,7 +436,7 @@ fun LibraryTab(text: String, isSelected: Boolean, onClick: () -> Unit) {
     val tc = ThemeManager.getColors(ThemeManager.currentTheme.collectAsState().value)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }) {
         Text(
-            text = text,
+            text = tr(text),
             color = if (isSelected) TextPrimary else TextSecondary,
             fontSize = 14.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
@@ -479,7 +480,7 @@ fun QuickAccessCard(
                 Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Column {
-                Text(title, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                Text(tr(title), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 2)
                 if (subtitle.isNotEmpty()) {
                     Text(subtitle, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
                 }

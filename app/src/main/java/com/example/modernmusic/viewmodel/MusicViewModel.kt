@@ -1,5 +1,6 @@
 package com.example.modernmusic.viewmodel
 
+import com.example.modernmusic.tr
 import android.app.Application
 import android.content.ComponentName
 import android.widget.Toast
@@ -234,7 +235,7 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         controller.addMediaItem(controller.currentMediaItemIndex + 1, song.toMediaItem())
-        toast("Sıradaki olarak eklendi")
+        toast(tr("Sıradaki olarak eklendi"))
     }
 
     fun removeFromQueue(song: Song) {
@@ -242,13 +243,13 @@ class MusicViewModel(application: Application) : AndroidViewModel(application) {
         for (i in controller.mediaItemCount - 1 downTo 0) {
             if (controller.getMediaItemAt(i).mediaId == song.id.toString()) controller.removeMediaItem(i)
         }
-        toast("Çalma sırasından kaldırıldı")
+        toast(tr("Çalma sırasından kaldırıldı"))
     }
 
     fun toggleFavorite(song: Song) {
         val isFavorite = repository.toggleFavorite(song.id)
         _songs.value = _songs.value.map { if (it.id == song.id) it.copy(isFavorite = isFavorite) else it }
-        toast(if (isFavorite) "Favorilere eklendi" else "Favorilerden çıkarıldı")
+        toast(if (isFavorite) tr("Favorilere eklendi") else tr("Favorilerden çıkarıldı"))
     }
 
     fun startSleepTimer(ms: Long) = SleepController.startTimer(ms)

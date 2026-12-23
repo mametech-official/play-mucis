@@ -35,6 +35,7 @@ class MusicService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        com.example.modernmusic.Lang.init(this)
         Stats.init(this)
 
         val audioAttributes = AudioAttributes.Builder()

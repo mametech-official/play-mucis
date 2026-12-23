@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.tr
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.Canvas
@@ -33,9 +34,9 @@ fun AmbiencePickerButton() {
     IconButton(onClick = {
         selected = (selected + 1) % names.size
         prefs(context).edit().putInt("style", selected).apply()
-        Toast.makeText(context, names[selected], Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, tr(names[selected]), Toast.LENGTH_SHORT).show()
     }) {
-        Icon(Icons.Default.AutoAwesome, "Ambiyans değiştir", tint = Color.White)
+        Icon(Icons.Default.AutoAwesome, tr("Ambiyans değiştir"), tint = Color.White)
     }
 }
 

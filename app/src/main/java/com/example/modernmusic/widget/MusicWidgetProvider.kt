@@ -1,5 +1,6 @@
 package com.example.modernmusic.widget
 
+import com.example.modernmusic.tr
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -22,6 +23,7 @@ import com.example.modernmusic.ui.screens.LicenseManager
 class MusicWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        com.example.modernmusic.Lang.init(context)
         render(context, null, null, false, null)
     }
 
@@ -83,7 +85,7 @@ class MusicWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_music_player)
             views.setTextViewText(R.id.widget_title, title ?: "Modern Music")
-            views.setTextViewText(R.id.widget_artist, artist ?: "Müzik çalınmıyor")
+            views.setTextViewText(R.id.widget_artist, artist ?: tr("Müzik çalınmıyor"))
             views.setImageViewResource(
                 R.id.btn_widget_play,
                 if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play

@@ -1,5 +1,8 @@
 package com.example.modernmusic
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.modernmusic.ui.components.MotionControls
 import android.Manifest
 import android.app.Activity
@@ -50,6 +53,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Lang.init(this)
         enableEdgeToEdge()
         shakeDetector = ShakeDetector(this) { viewModel.skipToNext() }
         shakeEnabled = prefs.getBoolean("shake", false)
@@ -59,10 +63,13 @@ class MainActivity : ComponentActivity() {
         setContent {
             val appTheme by ThemeManager.currentTheme.collectAsState()
             val tc = ThemeManager.getColors(appTheme)
+            val direction = if (Lang.code == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+            CompositionLocalProvider(LocalLayoutDirection provides direction) {
             ModernMusicTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = tc.background) {
                     AppContent(viewModel, shakeEnabled) { setShake(it) }
                 }
+            }
             }
         }
     }
@@ -160,7 +167,7 @@ fun AppContent(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChange: 
             isExpanded -> viewModel.setNowPlayingExpanded(false)
             System.currentTimeMillis() - backPressTime < 2000 -> (context as? Activity)?.finish()
             else -> {
-                Toast.makeText(context, "Çıkmak için tekrar basın", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr("Çıkmak için tekrar basın"), Toast.LENGTH_SHORT).show()
                 backPressTime = System.currentTimeMillis()
             }
         }
@@ -289,14 +296,14 @@ private fun PermissionRequestScreen(onGrantClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("🎵", fontSize = 72.sp)
             Spacer(Modifier.height(24.dp))
-            Text("Müzik İzni Gerekiyor", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Müzik İzni Gerekiyor"), color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Text(
-                "Telefonunuzdaki şarkıları listelemek için müzik erişim iznine ihtiyacımız var.",
+                tr("Telefonunuzdaki şarkıları listelemek için müzik erişim iznine ihtiyacımız var."),
                 color = TextSecondary, fontSize = 14.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(28.dp))
-            Button(onClick = onGrantClick) { Text("İzin Ver ve Başla", fontSize = 16.sp) }
+            Button(onClick = onGrantClick) { Text(tr("İzin Ver ve Başla"), fontSize = 16.sp) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import android.graphics.Bitmap
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
@@ -128,9 +129,9 @@ fun NowPlayingScreen(
                                 onDismissRequest = { expanded = false },
                                 modifier = Modifier.background(DarkCard)
                             ) {
-                                DropdownMenuItem(text = { Text("🚗 Araba Modu", color = Color.White) }, onClick = { expanded = false; onOpenCarMode() })
-                                DropdownMenuItem(text = { Text("😴 Uyku Zamanlayıcısı", color = Color.White) }, onClick = { expanded = false; onOpenSleepTimer() })
-                                DropdownMenuItem(text = { Text("🌙 Ambiyans Ekranı", color = Color.White) }, onClick = { expanded = false; onOpenAmbient() })
+                                DropdownMenuItem(text = { Text(tr("🚗 Araba Modu"), color = Color.White) }, onClick = { expanded = false; onOpenCarMode() })
+                                DropdownMenuItem(text = { Text(tr("😴 Uyku Zamanlayıcısı"), color = Color.White) }, onClick = { expanded = false; onOpenSleepTimer() })
+                                DropdownMenuItem(text = { Text(tr("🌙 Ambiyans Ekranı"), color = Color.White) }, onClick = { expanded = false; onOpenAmbient() })
                             }
                         }
                     }

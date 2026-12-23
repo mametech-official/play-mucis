@@ -1,5 +1,7 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.Lang
+import com.example.modernmusic.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,6 +39,7 @@ fun SideMenu(
     val appTheme by ThemeManager.currentTheme.collectAsState()
     val tc = ThemeManager.getColors(appTheme)
     val context = LocalContext.current
+    var chooseLanguage by remember { mutableStateOf(false) }
 
     ModalDrawerSheet(
         modifier = Modifier.width(300.dp),
@@ -53,7 +56,7 @@ fun SideMenu(
             val days = LicenseManager.daysRemaining(context)
             val type = LicenseManager.licenseType(context)
             Text(
-                text = if (days == Long.MAX_VALUE) "Süresiz $type" else "$type: $days gün kaldı",
+                text = if (days == Long.MAX_VALUE) tr("Süresiz %s", tr(type)) else tr("%s: %s gün kaldı", tr(type), days),
                 color = tc.accent, fontSize = 12.sp,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -62,16 +65,36 @@ fun SideMenu(
             )
             Spacer(Modifier.height(24.dp))
 
-            MenuItem(Icons.Default.NightsStay, "Ambiyans ekranı", onAmbient)
-            MenuItem(Icons.Default.DirectionsCar, "Araba modu", onCarMode)
-            MenuItem(Icons.Default.Equalizer, "Ekolayzır", onEqualizer)
-            MenuItem(Icons.Default.Timer, "Uyku zamanlayıcısı", onSleepTimer)
-            MenuItem(Icons.Default.Style, "Oynatıcı stilleri", onPlayerStyles)
-            MenuItem(Icons.Default.BarChart, "İstatistikler", onStats)
-            MenuItem(Icons.Default.ScreenRotation, "Hareket kontrolleri") { showMotionSettings = true }
+            MenuItem(Icons.Default.NightsStay, tr("Ambiyans ekranı"), onAmbient)
+            MenuItem(Icons.Default.DirectionsCar, tr("Araba modu"), onCarMode)
+            MenuItem(Icons.Default.Equalizer, tr("Ekolayzır"), onEqualizer)
+            MenuItem(Icons.Default.Timer, tr("Uyku zamanlayıcısı"), onSleepTimer)
+            MenuItem(Icons.Default.Style, tr("Oynatıcı stilleri"), onPlayerStyles)
+            MenuItem(Icons.Default.BarChart, tr("İstatistikler"), onStats)
+            MenuItem(Icons.Default.ScreenRotation, tr("Hareket kontrolleri")) { showMotionSettings = true }
+            MenuItem(Icons.Default.Language, tr("Dil") + " / Language") { chooseLanguage = true }
+            if (chooseLanguage) {
+                AlertDialog(
+                    onDismissRequest = { chooseLanguage = false },
+                    confirmButton = {},
+                    title = { Text(tr("Dil")) },
+                    text = {
+                        Column {
+                            listOf("" to tr("Otomatik"), "tr" to "Türkçe", "en" to "English", "ar" to "العربية", "ku" to "Kurdî (Kurmancî)")
+                                .forEach { (code, name) ->
+                                    TextButton(onClick = {
+                                        Lang.set(context, code)
+                                        chooseLanguage = false
+                                        (context as? android.app.Activity)?.recreate()
+                                    }) { Text(name, fontSize = 16.sp) }
+                                }
+                        }
+                    }
+                )
+            }
             HorizontalDivider(Modifier.padding(vertical = 12.dp), color = tc.border)
             Text(
-                "İletişim: mametech.arge@gmail.com",
+                tr("İletişim: mametech.arge@gmail.com"),
                 color = TextSecondary.copy(alpha = 0.6f), fontSize = 11.sp,
                 modifier = Modifier.clickable {
                     try {

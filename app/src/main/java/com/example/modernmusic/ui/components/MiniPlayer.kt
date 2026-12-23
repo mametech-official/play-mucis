@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -101,7 +102,7 @@ fun MiniPlayer(
                     modifier = Modifier.basicMarquee()
                 )
                 Text(
-                    text = song.album.ifEmpty { "Bilinmeyen albüm" },
+                    text = song.album.ifEmpty { tr("Bilinmeyen albüm") },
                     color = Color.White.copy(alpha = 0.8f),
                     fontSize = 11.sp,
                     maxLines = 1,

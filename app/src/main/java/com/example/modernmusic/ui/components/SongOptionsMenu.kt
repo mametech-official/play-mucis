@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,13 +48,13 @@ fun SongOptionsMenu(
         ) {
             OptionItem(
                 if (song.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                if (song.isFavorite) "Favorilerden çıkar" else "Favorilere ekle", tc, onToggleFavorite
+                if (song.isFavorite) tr("Favorilerden çıkar") else tr("Favorilere ekle"), tc, onToggleFavorite
             )
-            OptionItem(Icons.Default.QueuePlayNext, "Sıradaki olarak çal", tc, onPlayNext)
-            OptionItem(Icons.Default.RemoveCircleOutline, "Çalma sırasından kaldır", tc, onRemoveFromQueue)
-            OptionItem(Icons.Default.Timer, "Uyku zamanlayıcısı", tc, onSleepTimer)
-            OptionItem(Icons.Default.Share, "Paylaş", tc, onShare)
-            Text("Oynatma hızı", color = TextSecondary, fontSize = 13.sp)
+            OptionItem(Icons.Default.QueuePlayNext, tr("Sıradaki olarak çal"), tc, onPlayNext)
+            OptionItem(Icons.Default.RemoveCircleOutline, tr("Çalma sırasından kaldır"), tc, onRemoveFromQueue)
+            OptionItem(Icons.Default.Timer, tr("Uyku zamanlayıcısı"), tc, onSleepTimer)
+            OptionItem(Icons.Default.Share, tr("Paylaş"), tc, onShare)
+            Text(tr("Oynatma hızı"), color = TextSecondary, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(0.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
                     FilterChip(

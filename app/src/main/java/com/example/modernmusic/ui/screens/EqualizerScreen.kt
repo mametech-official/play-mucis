@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -43,13 +44,13 @@ fun EqualizerScreen(onClose: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, "Geri", tint = TextPrimary) }
-                Text("Ekolayzır", color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ekolayzır"), color = TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Switch(checked = enabled, onCheckedChange = { enabled = it; AudioFx.updateEnabled(it) })
             }
 
             if (count == 0) {
                 Text(
-                    "Ekolayzır için önce bir şarkı başlatın. Bazı cihazlar desteklemeyebilir.",
+                    tr("Ekolayzır için önce bir şarkı başlatın. Bazı cihazlar desteklemeyebilir."),
                     color = TextSecondary, fontSize = 14.sp
                 )
                 return@Column
@@ -67,7 +68,7 @@ fun EqualizerScreen(onClose: () -> Unit) {
                             preset = i
                             levels = AudioFx.bandLevels()
                         },
-                        label = { Text(name) }
+                        label = { Text(tr(name)) }
                     )
                 }
             }

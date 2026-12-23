@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.screens
 
+import com.example.modernmusic.tr
 import android.preference.PreferenceManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,7 +43,7 @@ fun PlayerStylesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Oynatıcı stilleri", fontWeight = FontWeight.Bold) },
+                title = { Text(tr("Oynatıcı stilleri"), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Back")
@@ -132,13 +133,13 @@ fun PlayerStylesScreen(
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                                     .align(Alignment.TopStart)
                             ) {
-                                Text("Uygulanan", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Uygulanan"), color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = style.displayName,
+                        text = tr(style.displayName),
                         color = tc.primary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium

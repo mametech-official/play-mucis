@@ -1,5 +1,6 @@
 package com.example.modernmusic.ui.components
 
+import com.example.modernmusic.tr
 import android.content.Context
 import android.content.SharedPreferences
 import android.hardware.Sensor
@@ -233,17 +234,17 @@ fun MotionControls(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChan
     if (showMotionSettings) {
         AlertDialog(
             onDismissRequest = { showMotionSettings = false },
-            confirmButton = { TextButton(onClick = { showMotionSettings = false }) { Text("Tamam") } },
-            title = { Text("Hareket kontrolleri") },
+            confirmButton = { TextButton(onClick = { showMotionSettings = false }) { Text(tr("Tamam")) } },
+            title = { Text(tr("Hareket kontrolleri")) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Sallayarak şarkı geç", Modifier.weight(1f))
+                        Text(tr("Sallayarak şarkı geç"), Modifier.weight(1f))
                         Switch(checked = shakeEnabled, onCheckedChange = onShakeChange)
                     }
                     options.forEach { (key, label) ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(label, Modifier.weight(1f))
+                            Text(tr(label), Modifier.weight(1f))
                             Switch(checked = enabled[key] == true, onCheckedChange = {
                                 enabled[key] = it
                                 prefs.edit().putBoolean(key, it).apply()

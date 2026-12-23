@@ -1,5 +1,6 @@
 package com.example.modernmusic.data
 
+import com.example.modernmusic.tr
 import android.content.ContentUris
 import android.content.Context
 import android.content.SharedPreferences
@@ -51,9 +52,9 @@ class MusicRepository(private val context: Context) {
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idColumn)
-                    val title = cleanTitle(cursor.getString(titleColumn) ?: "Unknown Title")
-                    val artist = cleanArtist(cursor.getString(artistColumn) ?: "Unknown Artist")
-                    val album = cleanTitle(cursor.getString(albumColumn) ?: "Unknown Album")
+                    val title = cleanTitle(cursor.getString(titleColumn) ?: tr("Bilinmeyen şarkı"))
+                    val artist = cleanArtist(cursor.getString(artistColumn) ?: tr("Bilinmeyen sanatçı"))
+                    val album = cleanTitle(cursor.getString(albumColumn) ?: tr("Bilinmeyen albüm"))
                     val duration = cursor.getLong(durationColumn)
                     val albumId = cursor.getLong(albumIdColumn)
                     val size = cursor.getLong(sizeColumn)
@@ -68,8 +69,8 @@ class MusicRepository(private val context: Context) {
                         Song(
                             id = id,
                             title = title,
-                            artist = if (artist == "<unknown>") "Unknown Artist" else artist,
-                            album = if (album == "<unknown>") "Unknown Album" else album,
+                            artist = if (artist == "<unknown>") tr("Bilinmeyen sanatçı") else artist,
+                            album = if (album == "<unknown>") tr("Bilinmeyen albüm") else album,
                             duration = duration,
                             contentUri = contentUri,
                             albumArtUri = albumArtUri,
@@ -123,11 +124,11 @@ class MusicRepository(private val context: Context) {
             .replace(Regex("[-_]+"), " ")           // dash/underscore → space
             .replace(Regex("\\s{2,}"), " ")         // collapse multiple spaces
             .trim()
-            .ifBlank { "Unknown Title" }
+            .ifBlank { tr("Bilinmeyen şarkı") }
     }
 
     private fun cleanArtist(raw: String): String {
-        if (raw == "<unknown>" || raw.isBlank()) return "Unknown Artist"
+        if (raw == "<unknown>" || raw.isBlank()) return tr("Bilinmeyen sanatçı")
         return raw
             .replace(Regex("(19|20)\\d{6}_?"), "")
             .replace(noiseTag, "")
@@ -135,6 +136,6 @@ class MusicRepository(private val context: Context) {
             .replace(Regex("[-_]+"), " ")
             .replace(Regex("\\s{2,}"), " ")
             .trim()
-            .ifBlank { "Unknown Artist" }
+            .ifBlank { tr("Bilinmeyen sanatçı") }
     }
 }
