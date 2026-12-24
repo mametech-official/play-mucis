@@ -108,7 +108,10 @@ object AudioFx {
         try {
             equalizer?.let { eq ->
                 levels.forEachIndexed { i, level ->
-                    eq.setBandLevel(i.toShort(), level.coerceIn(minLevel(), maxLevel()).toShort())
+                    // Bas ayarı alçak bantları da güçlendirir.
+                    val hz = eq.getCenterFreq(i.toShort()) / 1000
+                    val extra = if (hz < 120) bass * 2 / 5 else if (hz < 400) bass / 4 else 0
+                    eq.setBandLevel(i.toShort(), (level + extra).coerceIn(minLevel(), maxLevel()).toShort())
                 }
                 eq.enabled = isEnabled
             }

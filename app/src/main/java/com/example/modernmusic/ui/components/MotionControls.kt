@@ -11,6 +11,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -65,6 +66,7 @@ private class MotionListener(
     private var coveredFlat = false
     private var lastTap = 0L
     private var taps = 0
+    private var previousZ = 9.8f
     private var lux = 0f
     private var darkSince = 0L
     private var lastWave = 0L
@@ -92,7 +94,7 @@ private class MotionListener(
         val dx = x - gravity[0]
         val dy = y - gravity[1]
         val dz = z - gravity[2]
-        for (i in 0..2) gravity[i] = 0.9f * gravity[i] + 0.1f * event.values[i]
+        for (i in 0..2) gravity[i] = 0.95f * gravity[i] + 0.05f * event.values[i]
         tiltX = gravity[0]
 
         if (on("flip")) {
@@ -112,7 +114,9 @@ private class MotionListener(
         }
 
         // Yürürken veya sallanırken vuruş sayılmaz.
-        if (on("tap") && motion < 0.8f && abs(dz) > 3.5f && abs(dx) < 1.5f && abs(dy) < 1.5f) {
+        val jerk = abs(z - previousZ)
+        previousZ = z
+        if (on("tap") && motion < 1f && jerk > 1.3f && abs(dx) < 3f && abs(dy) < 3f) {
             val gap = now - lastTap
             if (gap > 120) {
                 taps = if (gap < 600) taps + 1 else 1
@@ -122,12 +126,13 @@ private class MotionListener(
                     viewModel.currentSong.value?.let {
                         val fresh = viewModel.songs.value.firstOrNull { song -> song.id == it.id } ?: it
                         if (!fresh.isFavorite) viewModel.toggleFavorite(fresh)
+                        else Toast.makeText(context, tr("Zaten favorilerde"), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
         }
 
-        motion = 0.98f * motion + 0.02f * sqrt(dx * dx + dy * dy + dz * dz)
+        motion = 0.99f * motion + 0.01f * sqrt(dx * dx + dy * dy + dz * dz)
         if (motion > 1.3f) {
             stillSince = 0L
             if (movingSince == 0L) movingSince = now
@@ -238,7 +243,7 @@ fun MotionControls(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChan
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && any) {
                 listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LIGHT).forEach { type ->
-                    sensors.getDefaultSensor(type)?.let { sensors.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
+                    sensors.getDefaultSensor(type)?.let { sensors.registerListener(listener, it, 10_000) }
                 }
             } else if (event == Lifecycle.Event.ON_PAUSE) stop()
         }

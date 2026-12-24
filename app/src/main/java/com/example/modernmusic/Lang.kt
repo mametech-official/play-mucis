@@ -28,6 +28,9 @@ object Lang {
 }
 
 private val words = hashMapOf(
+    "Samanyolu" to arrayOf("Milky Way", "درب التبانة", "Rêya Kadizan"),
+    "Bas patlaması" to arrayOf("Bass burst", "انفجار الباس", "Teqîna basê"),
+    "Zaten favorilerde" to arrayOf("Already in favorites", "موجودة في المفضلة", "Jixwe di bijareyan de ye"),
     "Ses eşitleme" to arrayOf("Volume leveling", "موازنة الصوت", "Hevsengkirina deng"),
     "Arkaya üç kez vur, favorile" to arrayOf("Triple tap the back to favorite", "انقر ثلاث مرات خلف الهاتف للإضافة إلى المفضلة", "Sê caran li piştê bixe, bike bijare"),
     "Ters çevir, sustur" to arrayOf("Flip to mute", "اقلب الهاتف للإيقاف", "Berevajî bike, bêdeng bike"),

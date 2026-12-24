@@ -19,9 +19,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.sin
 
-private val names = listOf("Işık parçacıkları", "Kar yağışı", "Kuzey ışıkları", "Neon dalgalar", "Yıldızlı gece", "Ses halkaları", "Kapalı")
+private val names = listOf("Işık parçacıkları", "Kar yağışı", "Kuzey ışıkları", "Neon dalgalar", "Yıldızlı gece", "Ses halkaları", "Samanyolu", "Bas patlaması", "Kapalı")
 private var selected by mutableIntStateOf(0)
 
 private fun prefs(context: Context) = context.getSharedPreferences("ambience", Context.MODE_PRIVATE)
@@ -110,6 +111,37 @@ fun PlayingAmbience(isPlaying: Boolean, color: Color) {
             5 -> for (i in 0 until 5) {
                 val grow = (t * 0.25f + i / 5f) % 1f
                 drawCircle(color.copy(alpha = 0.55f * (1f - grow)), w * (0.35f + 0.55f * grow), center, style = Stroke(width = 4f))
+            }
+            6 -> {
+                glow(Color(0xFF6A3DFF).copy(alpha = 0.35f), center, w * 0.9f)
+                glow(Color(0xFFFFD9A0).copy(alpha = 0.55f), center, w * 0.28f)
+                // Yavaşça dönen iki sarmal kol
+                for (i in 0 until 320) {
+                    val far = (i / 2) / 160f
+                    val angle = far * 9f + (i % 2) * PI.toFloat() + t * 0.12f + (seed(i) - 0.5f) * 0.7f
+                    val r = far * w * 0.85f + seed(i * 7) * 30f
+                    val at = center + Offset(cos(angle) * r, sin(angle) * r * 0.62f)
+                    val c = if (i % 5 == 0) Color(0xFF9FD8FF) else Color.White
+                    drawCircle(c.copy(alpha = 0.85f - 0.55f * far), 1.5f + 3f * seed(i * 3), at)
+                }
+                for (i in 0 until 80) {
+                    val a = 0.2f + 0.4f * (0.5f + 0.5f * sin(t + i))
+                    drawCircle(Color.White.copy(alpha = a), 1.5f, Offset(seed(i) * w, ((i * 0.3819f) % 1f) * h))
+                }
+            }
+            7 -> {
+                // Saniyede iki vuruş: sert yükselir, yumuşak söner
+                val beat = (1f - (t * 2f) % 1f).let { it * it }
+                glow(Color(0xFFFF1E56).copy(alpha = 0.2f + 0.4f * beat), center, w * (0.6f + 0.3f * beat))
+                for (i in 0 until 3) {
+                    val grow = ((t * 2f + i) % 3f) / 3f
+                    drawCircle(Color(0xFFFF7A18).copy(alpha = 0.7f * (1f - grow)), w * (0.3f + 0.7f * grow), center, style = Stroke(width = 14f * (1f - grow) + 2f))
+                }
+                val bar = w / 24f
+                for (i in 0 until 24) {
+                    val height = h * (0.03f + 0.14f * beat * (0.35f + 0.65f * seed(i + 3)) + 0.02f * sin(t * 9f + i))
+                    drawLine(Color(0xFFFF3D6E).copy(alpha = 0.55f), Offset(bar * (i + 0.5f), h), Offset(bar * (i + 0.5f), h - height), strokeWidth = bar * 0.6f)
+                }
             }
         }
     }
