@@ -43,7 +43,7 @@ private val options = listOf(
     "pocket" to "Cepte ekran kilidi",
     "wave" to "El salla, geç (telefon masadayken)",
     "tilt" to "Boş yere basılı tut, yatır, sar",
-    "tap" to "Arkaya iki kez vur, favorile",
+    "tap" to "Arkaya üç kez vur, favorile",
     "ear" to "Kulağa götür, gizli dinle",
     "walk" to "Yürüyünce sesi yükselt"
 )
@@ -64,6 +64,10 @@ private class MotionListener(
     private var nearSince = 0L
     private var coveredFlat = false
     private var lastTap = 0L
+    private var taps = 0
+    private var lux = 0f
+    private var darkSince = 0L
+    private var lastWave = 0L
     private var motion = 0f
     private var movingSince = 0L
     private var stillSince = 0L
@@ -78,6 +82,10 @@ private class MotionListener(
         val now = SystemClock.elapsedRealtime()
         if (event.sensor.type == Sensor.TYPE_PROXIMITY) {
             proximity(event.values[0] < minOf(event.sensor.maximumRange, 5f), now)
+            return
+        }
+        if (event.sensor.type == Sensor.TYPE_LIGHT) {
+            light(event.values[0], now)
             return
         }
         val (x, y, z) = event.values
@@ -103,12 +111,20 @@ private class MotionListener(
             }
         }
 
-        if (on("tap") && abs(dz) > 3.5f && abs(dx) < 1.5f && abs(dy) < 1.5f) {
+        // Yürürken veya sallanırken vuruş sayılmaz.
+        if (on("tap") && motion < 0.8f && abs(dz) > 3.5f && abs(dx) < 1.5f && abs(dy) < 1.5f) {
             val gap = now - lastTap
-            if (gap in 120..500) {
-                viewModel.currentSong.value?.let { viewModel.toggleFavorite(it) }
-                lastTap = 0L
-            } else if (gap > 500) lastTap = now
+            if (gap > 120) {
+                taps = if (gap < 600) taps + 1 else 1
+                lastTap = now
+                if (taps == 3) {
+                    taps = 0
+                    viewModel.currentSong.value?.let {
+                        val fresh = viewModel.songs.value.firstOrNull { song -> song.id == it.id } ?: it
+                        if (!fresh.isFavorite) viewModel.toggleFavorite(fresh)
+                    }
+                }
+            }
         }
 
         motion = 0.98f * motion + 0.02f * sqrt(dx * dx + dy * dy + dz * dz)
@@ -138,10 +154,28 @@ private class MotionListener(
             if (on("ear") && gravity[1] > 6f && viewModel.isPlaying.value && !headphones()) earpiece(true)
             else if (on("pocket")) onLock(true)
         } else {
-            if (coveredFlat && on("wave") && now - nearSince < 700) viewModel.skipToNext()
+            if (coveredFlat && now - nearSince < 900) wave(now)
             onLock(false)
             earpiece(false)
         }
+    }
+
+    private fun wave(now: Long) {
+        if (!on("wave") || now - lastWave < 1500) return
+        lastWave = now
+        viewModel.skipToNext()
+    }
+
+    /** Yakınlık sensörü tepki vermeyen telefonlar için: elin gölgesi. */
+    private fun light(value: Float, now: Long) {
+        if (lux > 10f && value < lux * 0.4f) {
+            if (darkSince == 0L) darkSince = now
+            if (now - darkSince > 1500) lux = value
+            return
+        }
+        if (darkSince != 0L && now - darkSince < 900 && gravity[2] > 8f) wave(now)
+        darkSince = 0L
+        lux = if (lux == 0f) value else 0.7f * lux + 0.3f * value
     }
 
     private fun headphones() = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any {
@@ -203,7 +237,7 @@ fun MotionControls(viewModel: MusicViewModel, shakeEnabled: Boolean, onShakeChan
         }
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME && any) {
-                listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_PROXIMITY).forEach { type ->
+                listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_PROXIMITY, Sensor.TYPE_LIGHT).forEach { type ->
                     sensors.getDefaultSensor(type)?.let { sensors.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME) }
                 }
             } else if (event == Lifecycle.Event.ON_PAUSE) stop()

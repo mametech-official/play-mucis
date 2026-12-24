@@ -28,6 +28,8 @@ object Lang {
 }
 
 private val words = hashMapOf(
+    "Ses eşitleme" to arrayOf("Volume leveling", "موازنة الصوت", "Hevsengkirina deng"),
+    "Arkaya üç kez vur, favorile" to arrayOf("Triple tap the back to favorite", "انقر ثلاث مرات خلف الهاتف للإضافة إلى المفضلة", "Sê caran li piştê bixe, bike bijare"),
     "Ters çevir, sustur" to arrayOf("Flip to mute", "اقلب الهاتف للإيقاف", "Berevajî bike, bêdeng bike"),
     "Cepte ekran kilidi" to arrayOf("Pocket screen lock", "قفل الشاشة في الجيب", "Kilîta ekranê di berîkê de"),
     "El salla, geç (telefon masadayken)" to arrayOf("Wave to skip (phone on table)", "لوّح بيدك للتخطي (الهاتف على الطاولة)", "Dest bihejîne, derbas bike (telefon li ser maseyê)"),

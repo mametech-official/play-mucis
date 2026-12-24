@@ -48,6 +48,12 @@ fun EqualizerScreen(onClose: () -> Unit) {
                 Switch(checked = enabled, onCheckedChange = { enabled = it; AudioFx.updateEnabled(it) })
             }
 
+            var leveling by remember { mutableStateOf(AudioFx.leveling) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Ses eşitleme"), color = TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Switch(checked = leveling, onCheckedChange = { leveling = it; AudioFx.updateLeveling(it) })
+            }
+
             if (count == 0) {
                 Text(
                     tr("Ekolayzır için önce bir şarkı başlatın. Bazı cihazlar desteklemeyebilir."),

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.Virtualizer
 import android.util.Log
 
@@ -12,6 +13,9 @@ object AudioFx {
     private var equalizer: Equalizer? = null
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private var loudness: LoudnessEnhancer? = null
+    var leveling = false
+        private set
     private var prefs: SharedPreferences? = null
 
     var isEnabled = false
@@ -47,6 +51,7 @@ object AudioFx {
         isEnabled = p.getBoolean("enabled", false)
         preset = p.getInt("preset", 0)
         bass = p.getInt("bass", 0)
+        leveling = p.getBoolean("leveling", false)
         surround = p.getInt("surround", 0)
         levels = p.getString("levels", "").orEmpty().split(",")
             .mapNotNull { it.toIntOrNull() }.toIntArray()
@@ -58,6 +63,7 @@ object AudioFx {
         try { equalizer = Equalizer(0, sessionId) } catch (e: Exception) { Log.e("AudioFx", "Equalizer: ${e.message}") }
         try { bassBoost = BassBoost(0, sessionId) } catch (e: Exception) { Log.e("AudioFx", "BassBoost: ${e.message}") }
         try { virtualizer = Virtualizer(0, sessionId) } catch (e: Exception) { Log.e("AudioFx", "Virtualizer: ${e.message}") }
+        try { loudness = LoudnessEnhancer(sessionId) } catch (e: Exception) { Log.e("AudioFx", "Loudness: ${e.message}") }
         val count = bandCount()
         if (count > 0 && levels.size != count) levels = sample(preset, count)
         apply()
@@ -87,6 +93,7 @@ object AudioFx {
         apply(); save()
     }
 
+    fun updateLeveling(value: Boolean) { leveling = value; apply(); save() }
     fun updateBass(value: Int) { bass = value; apply(); save() }
     fun updateSurround(value: Int) { surround = value; apply(); save() }
 
@@ -113,6 +120,13 @@ object AudioFx {
                 if (surround > 0) it.setStrength(surround.toShort())
                 it.enabled = isEnabled && surround > 0
             }
+            // Bass ve surround'un düşürdüğü sesi geri verir; ses eşitleme kısık yerleri yükseltir.
+            loudness?.let {
+                val compensation = if (isEnabled) bass * 2 / 5 + surround * 3 / 20 else 0
+                val gain = (compensation + if (leveling) 600 else 0).coerceAtMost(1000)
+                it.setTargetGain(gain)
+                it.enabled = gain > 0
+            }
         } catch (e: Exception) {
             Log.e("AudioFx", "apply: ${e.message}")
         }
@@ -123,6 +137,7 @@ object AudioFx {
             ?.putBoolean("enabled", isEnabled)
             ?.putInt("preset", preset)
             ?.putInt("bass", bass)
+            ?.putBoolean("leveling", leveling)
             ?.putInt("surround", surround)
             ?.putString("levels", levels.joinToString(","))
             ?.apply()
@@ -132,6 +147,8 @@ object AudioFx {
         try { equalizer?.release() } catch (_: Exception) {}
         try { bassBoost?.release() } catch (_: Exception) {}
         try { virtualizer?.release() } catch (_: Exception) {}
+        try { loudness?.release() } catch (_: Exception) {}
+        loudness = null
         equalizer = null
         bassBoost = null
         virtualizer = null
